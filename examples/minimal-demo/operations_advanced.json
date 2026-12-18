@@ -1,0 +1,14 @@
+{
+  "case_id": "SYNTH-EDIT-ADV",
+  "reason": "Exercise structural and object insertion operations on the synthetic fixture.",
+  "operations": [
+    {"op": "add_image", "slide": 4, "path": "synthetic_schematic.png", "box_in": [7.8, 1.7, 2.2, 1.8], "alt": "Synthetic schematic added by the edit engine", "evidence": [{"source": "paper.md", "page": 2, "locator": "Synthetic fixture", "note": "Illustrative add-image fixture."}]},
+    {"op": "replace_image", "slide": 4, "shape_id": 4, "path": "synthetic_figure.png", "alt": "Replacement synthetic figure", "evidence": [{"source": "paper.md", "page": 2, "locator": "Figure 2", "note": "Fixture image identity change."}]},
+    {"op": "add_text", "slide": 4, "box_in": [7.8, 3.9, 2.4, 1.2], "text": "Right-side annotation", "size": 16},
+    {"op": "set_title", "slide": 2, "text": "Updated baseline conversion is 60%"},
+    {"op": "set_body", "slide": 2, "bullets": ["Revised first point", "Second point kept concise"], "evidence": [{"source": "paper.md", "page": 1, "locator": "Fixture instruction", "note": "Non-numeric synthetic wording update."}]},
+    {"op": "add_slide", "to": 2, "slide_spec": {"role": "method", "title": "Inserted evidence check", "bullets": ["Only a synthetic check", "No real scientific claim"], "notes": {"transition": "Inserted fixture page; proceed to the revision."}}},
+    {"op": "move_slide", "slide": 5, "to": 3},
+    {"op": "delete_slide", "slide": 6}
+  ]
+}

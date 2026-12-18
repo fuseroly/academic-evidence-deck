@@ -1,0 +1,31 @@
+{
+  "case_id": "SYNTH-DEMO-001",
+  "status": "complete",
+  "deck_title": "Catalyst B improves synthetic yield by six points",
+  "actual_slide_count": 9,
+  "slides_plan": [
+    {"slide": 1, "role": "title", "claim": "Catalyst B improves synthetic yield by six points", "seconds": 25},
+    {"slide": 2, "role": "question", "claim": "Catalyst B raises yield from 58% to 64%", "seconds": 45},
+    {"slide": 3, "role": "method", "claim": "The comparison holds condition and replicate count fixed", "seconds": 40},
+    {"slide": 4, "role": "comparison", "claim": "Catalyst B leads catalyst A by six percentage points", "seconds": 50},
+    {"slide": 5, "role": "result", "claim": "Yield varies across the five illustrative catalysts", "seconds": 45},
+    {"slide": 6, "role": "result", "claim": "Reported yields are 58% for A and 64% for B", "seconds": 50},
+    {"slide": 7, "role": "result", "claim": "The B-minus-A gap is six percentage points", "seconds": 50},
+    {"slide": 8, "role": "summary", "claim": "Three fixture numbers carry the entire story", "seconds": 35},
+    {"slide": 9, "role": "closing", "claim": "Questions & discussion", "seconds": 20}
+  ],
+  "deliverables": {
+    "editable_deck": "presentation.pptx",
+    "rendered_pdf": "presentation.pdf",
+    "previews_dir": "previews",
+    "plan": "evidence_map.json",
+    "audit_report": "audit_report.json",
+    "export_record": "export_record.json",
+    "build_report": "build_report.json",
+    "version_index": "version_index.json"
+  },
+  "uncertainty": [
+    "Synthetic smoke-test fixture only: every number is invented and is not a scientific result.",
+    "Mechanical checks do not certify scientific correctness; final visual and source review was performed for this fixture."
+  ]
+}

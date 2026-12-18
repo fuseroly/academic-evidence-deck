@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "case_id": "SYNTH-EDIT-001",
+  "reason": "Synthetic scoped edit: update one value, its chart and table, and the notes; preserve all other slides.",
+  "operations": [
+    {
+      "op": "replace_text",
+      "slide": 2,
+      "shape_id": 3,
+      "old": "12%",
+      "new": "15%",
+      "evidence": [{"source": "paper.md", "page": 1, "locator": "Synthetic edit instruction", "note": "Illustrative fixture change 12% → 15%; not a scientific claim."}]
+    },
+    {
+      "op": "set_notes",
+      "slide": 2,
+      "notes": "Updated synthetic note. The first paragraph keeps its bold 24 pt run.",
+      "append": true,
+      "evidence": [{"source": "paper.md", "page": 1, "locator": "Synthetic edit instruction", "note": "Illustrative note update for the scoped-edit fixture."}]
+    },
+    {
+      "op": "set_cell",
+      "slide": 3,
+      "shape_id": 3,
+      "row": 2,
+      "col": 1,
+      "old": "64",
+      "new": "65",
+      "evidence": [{"source": "paper.md", "page": 1, "locator": "Synthetic edit instruction", "note": "Illustrative fixture change 64 → 65; not a scientific claim."}]
+    },
+    {
+      "op": "update_chart",
+      "slide": 4,
+      "shape_id": 3,
+      "categories": ["A", "B"],
+      "series": [{"name": "Yield", "values": [58, 65]}],
+      "evidence": [{"source": "paper.md", "page": 1, "locator": "Synthetic edit instruction", "note": "Chart follows the table's illustrative value 65; not a scientific claim."}]
+    },
+    {
+      "op": "set_chart_title",
+      "slide": 4,
+      "shape_id": 3,
+      "title": "Synthetic activity comparison"
+    }
+  ]
+}

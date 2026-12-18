@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0",
+  "case_id": "SYNTH-DEMO-001",
+  "deck_title": "Catalyst B improves synthetic yield by six points",
+  "audience": "peer reviewers",
+  "language": "en",
+  "duration_minutes": 6,
+  "template": "template.pptx",
+  "sources": [
+    {"id": "paper", "path": "paper.md", "title": "Synthetic paper (illustrative fixture)"}
+  ],
+  "slides": [
+    {
+      "role": "title",
+      "title": "Catalyst B improves synthetic yield by six points",
+      "subtitle": "A nine-slide smoke-test deck built only from invented fixture data",
+      "author": "Deck Forge QA",
+      "affiliation": "Synthetic test fixture — not a scientific result",
+      "date": "2026-12-19",
+      "seconds": 25,
+      "notes": {
+        "opening": "This is a software test deck. Every number is invented.",
+        "transition": "I will first state the comparison, then show the evidence and its limits."
+      },
+      "evidence": [
+        {"source": "paper.md", "locator": "Synthetic fixture header", "quote": "This fixture is invented and must not be cited as real science."}
+      ]
+    },
+    {
+      "role": "question",
+      "title": "Catalyst B raises yield from 58% to 64%",
+      "bullets": [
+        "Question: does catalyst B improve yield under synthetic condition C?",
+        "Reported difference: six percentage points (64% vs 58%).",
+        "Both values are illustrative fixture data with three replicates."
+      ],
+      "takeaway": "The comparison is descriptive; the fixture does not establish statistical significance.",
+      "seconds": 45,
+      "notes": {
+        "emphasis": "Stress that 64% and 58% are invented smoke-test values.",
+        "transition": "Next I separate what each catalyst does in the fixture."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 1, "locator": "Abstract", "quote": "catalyst B reached 64% yield (n = 3), compared with 58% for catalyst A.", "value": ["64%", "58%", "6 percentage points"]}
+      ]
+    },
+    {
+      "role": "method",
+      "title": "The comparison holds condition and replicate count fixed",
+      "bullets": [
+        {"text": "Synthetic condition C: 298 K and 1 bar", "level": 0},
+        {"text": "Three replicates reported for catalysts A and B", "level": 0},
+        {"text": "Primary endpoint: yield in percent", "level": 0},
+        {"text": "Scope limit: fixture only, not a validated protocol", "level": 1}
+      ],
+      "seconds": 40,
+      "notes": {
+        "emphasis": "Temperature, pressure and n are fixture facts, not experimental recommendations.",
+        "limitations": "No statistical test or uncertainty interval is supplied.",
+        "transition": "With the setup fixed, the side-by-side difference is easy to read."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 2, "locator": "Figure 2 caption", "quote": "Conditions: 298 K, 1 bar, 3 replicates for A and B.", "value": ["298 K", "1 bar", "3"]}
+      ]
+    },
+    {
+      "role": "comparison",
+      "title": "Catalyst B leads catalyst A by six percentage points",
+      "two_columns": [
+        {
+          "heading": "Catalyst A",
+          "bullets": ["Yield: 58%", "Three replicates in the fixture", "Baseline for the comparison"]
+        },
+        {
+          "heading": "Catalyst B",
+          "bullets": ["Yield: 64%", "Three replicates in the fixture", "Six percentage points higher than A"]
+        }
+      ],
+      "takeaway": "The decision-relevant contrast is B minus A = +6 percentage points.",
+      "seconds": 50,
+      "notes": {
+        "emphasis": "Read the difference as percentage points, not percent.",
+        "backup": "If asked about error bars: none are reported in the synthetic fixture."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 1, "locator": "Abstract", "quote": "catalyst B reached 64% yield (n = 3), compared with 58% for catalyst A.", "value": ["58%", "64%"]}
+      ]
+    },
+    {
+      "role": "result",
+      "title": "Yield varies across the five illustrative catalysts",
+      "visual": {
+        "type": "image",
+        "path": "synthetic_figure.png",
+        "caption": "Synthetic yield bars for catalysts A–E (invented fixture).",
+        "source": "Synthetic Fig. 2, p. 2",
+        "alt": "Illustrative bar chart with five bars; only the relative heights are depicted."
+      },
+      "takeaway": "Only A and B have explicit fixture values; do not digitise unlabeled bars.",
+      "seconds": 45,
+      "notes": {
+        "emphasis": "The image is intentionally synthetic and unlabeled on the value axis.",
+        "limitations": "The fixture does not provide numeric values for C–E, so no values are claimed.",
+        "transition": "The next page gives the exact numbers that are stated in the text."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 2, "locator": "Figure 2 caption", "quote": "Synthetic yield comparison for catalysts A–E."}
+      ]
+    },
+    {
+      "role": "result",
+      "title": "Reported yields are 58% for A and 64% for B",
+      "visual": {
+        "type": "table",
+        "rows": [["Catalyst", "Yield (%)", "Replicates"], ["A", "58", "3"], ["B", "64", "3"]],
+        "caption": "Values transcribed from the illustrative abstract; n = 3 for both rows.",
+        "source": "Synthetic abstract, p. 1",
+        "col_widths": [2.0, 1.6, 1.5],
+        "first_col_bold": true
+      },
+      "takeaway": "The fixture gives no uncertainty interval, so none is displayed or implied.",
+      "seconds": 50,
+      "notes": {
+        "emphasis": "Read 58 and 64 directly from the table.",
+        "limitations": "No p-value, interval or significance claim is present in the fixture."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 1, "locator": "Abstract", "quote": "catalyst B reached 64% yield (n = 3), compared with 58% for catalyst A.", "value": ["58", "64", "n = 3"]}
+      ]
+    },
+    {
+      "role": "result",
+      "title": "The B-minus-A gap is six percentage points",
+      "bullets": [
+        "A yield: 58%",
+        "B yield: 64%",
+        "Difference: 6 percentage points"
+      ],
+      "visual": {
+        "type": "chart",
+        "chart_type": "column",
+        "title": "Yield by catalyst (illustrative)",
+        "categories": ["Catalyst A", "Catalyst B"],
+        "series": [{"name": "Yield (%)", "values": [58, 64]}],
+        "y_title": "Yield (%)",
+        "x_title": "Catalyst",
+        "number_format": "0",
+        "data_labels": true,
+        "gridlines": true,
+        "caption": "Native editable chart plotted only from fixture values 58 and 64.",
+        "source": "Synthetic abstract, p. 1"
+      },
+      "seconds": 50,
+      "notes": {
+        "emphasis": "The chart encodes only two stated values; it is not a redraw of the unlabeled five-bar figure.",
+        "limitations": "A native chart can be edited, but the underlying data are still synthetic."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 1, "locator": "Abstract", "quote": "catalyst B reached 64% yield (n = 3), compared with 58% for catalyst A.", "value": ["58", "64"]}
+      ]
+    },
+    {
+      "role": "summary",
+      "title": "Three fixture numbers carry the entire story",
+      "kpi": [
+        {"value": "58%", "label": "Catalyst A yield", "detail": "Synthetic fixture value"},
+        {"value": "64%", "label": "Catalyst B yield", "detail": "Synthetic fixture value"},
+        {"value": "+6 pp", "label": "B minus A", "detail": "64% − 58%"}
+      ],
+      "takeaway": "The headline is a descriptive six-point gap, not a significance claim.",
+      "seconds": 35,
+      "notes": {
+        "emphasis": "These are the only three numbers the deck's main story needs.",
+        "transition": "I close with the limitations and what would be required to validate the comparison."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 1, "locator": "Abstract", "quote": "The reported difference was 6 percentage points."}
+      ]
+    },
+    {
+      "role": "closing",
+      "title": "Questions & discussion",
+      "subtitle": "Synthetic smoke-test deck — every result is invented.",
+      "bullets": ["Main limitation: small synthetic sample (n = 3).", "No statistical significance is established."],
+      "seconds": 20,
+      "notes": {
+        "closing": "Thank the audience and restate that the fixture is illustrative only.",
+        "backup": "For a real study, next steps would require verified raw data and an uncertainty analysis."
+      },
+      "evidence": [
+        {"source": "paper.md", "page": 2, "locator": "Limitation", "quote": "the sample size is small and the material is a synthetic smoke-test fixture."}
+      ]
+    }
+  ]
+}

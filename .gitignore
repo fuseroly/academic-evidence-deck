@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Runtime-generated binary deliverables (this repo is a text-only skill package)
+*.pptx
+*.ppt
+*.docx
+*.xlsx
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.tif
+*.tiff
+*.zip
+*.tgz
+*.tar.gz
+*.7z
+*.tmp
+*.log
+
+# Local work/previews and traces (never commit private session dumps)
+/work/
+/out/
+/output/
+/outputs/
+/previews/
+/verification/workspace/
+/verification/*_workspace/
+/trace.jsonl
+*.jsonl
+
+# Secrets / credentials / local tool state
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+credentials*.json
+credentials*.env
+token
+token.*
+.playground/
+.vouch/
+.config/
+.claude/
+.dsh/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Node (not needed by this Python skill)
+node_modules/
+dist/
+.vite/

@@ -1,0 +1,93 @@
+Deck Forge self-test workspace: D:\deepseek-workspace\1w\ppt-6ad93034\verification\selftest_workspace
+[PASS] synthetic fixture generator succeeds
+[PASS] fixture exists: template.pptx
+[PASS] fixture exists: starting_deck.pptx
+[PASS] fixture exists: paper.md
+[PASS] fixture exists: case.json
+[PASS] fixture exists: synthetic_figure.png
+[PASS] fixture exists: synthetic_schematic.png
+[PASS] init preserves exact case_id
+[PASS] init distinguishes template and starting deck candidates
+[PASS] init extracts strict output_contract fields
+[PASS] init writes brief and extracted text directory
+[PASS] source text extraction preserves key fixture quote
+[PASS] template inspection exposes masters/layouts
+[PASS] template inventory exposes real placeholder objects
+[PASS] starting deck inspection counts five slides
+[PASS] starting deck shape ids located on every slide
+[PASS] nine plan evidence entries verify against fixture text
+[PASS] template build produces 9 slides and 360 s plan without warnings
+[PASS] build records the exact template hash
+[PASS] template sample slide is removed, not left as hidden output
+[PASS] native chart part is present
+[PASS] native chart embeds editable workbook data
+[PASS] generated package excludes sample-slide text
+[PASS] every generated slide has speaker notes
+[PASS] column chart starts at zero baseline
+[PASS] synthetic wording sanity check
+[PASS] build records and snapshots version v001
+[PASS] all generated pictures preserve native aspect ratio
+[PASS] output theme XML byte-identical to template theme
+[PASS] output keeps template master/layout inventory
+[PASS] real PDF and nine PNG previews verified
+[PASS] previews have real raster dimensions
+[PASS] render record binds to exact PPTX hash
+[PASS] contact sheet generated
+[INFO] renderer used: powerpoint-com; rasterizer: powerpoint-slide-export
+[PASS] structural audit passes with no hard defects
+[PASS] audit confirms theme and layout inventory preserved
+[PASS] clean synthetic deck has no audit warnings (got [])
+python.exe : Rotated text discovered. Output will be incomplete.
+所在位置 行:1 字符: 502
++ ... ication\selftest_stdout.txt'; & $py $st --workdir $wd *> $log; $code= ...
++                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Rotated text di... be incomplete.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[PASS] pypdf extracts page-indexed text from the real exported PDF
+[PASS] finalize writes exact case_id and honest allowed status
+[PASS] strict contract output contains only declared fields
+[PASS] finalize marks final version in history
+[PASS] complete status without render proof is rejected
+[PASS] rejected finalize does not overwrite existing valid result
+[PASS] scoped edit passes with zero scope violations
+[PASS] edit changes exactly slides 2–4 and leaves two slides untouched
+[PASS] starting deck is never modified in place
+[PASS] chart-part change is detected in package diff
+[PASS] replace_text changes only the targeted numeric anchor
+[PASS] replace_text preserves bold and 24 pt run formatting
+[PASS] set_notes append preserves prior notes
+[PASS] table cell updates 64→65 only
+[PASS] native chart data and title update in place
+[PASS] advanced edit keeps final slide count 5 and passes scope
+[PASS] add_slide and delete_slide are tracked
+[PASS] inserted slide sits at requested position 2
+[PASS] native chart survives reordering
+[PASS] replacement picture exists after advanced edit
+[PASS] added annotation text is editable
+[PASS] advanced edited deck re-renders to valid five-page PDF
+[PASS] numeric edit without evidence is refused
+[PASS] refused edit writes no candidate deck
+[PASS] scope detector flags unauthorized changes when no operations are authorized
+[PASS] no-template fallback is true 16:9
+[PASS] no-template content stays inside canvas (violations: [])
+[PASS] no-template titles retain positive vertical geometry
+
+SELFTEST SUMMARY
+{
+  "synthetic_fixture_only": true,
+  "started_at": "2026-12-18T17:45:11.619049+00:00",
+  "checks": [],
+  "ok": true,
+  "finished_at": "2026-12-18T17:45:32.303466+00:00",
+  "render_ok": true,
+  "workspace": "D:\\deepseek-workspace\\1w\\ppt-6ad93034\\verification\\selftest_workspace",
+  "slides": 9,
+  "previews": 9,
+  "pdf_pages": 9,
+  "edit_scope_violations": 0,
+  "advanced_scope_violations": 0,
+  "negative_guards_passed": true,
+  "no_template_fallback": true
+}
+[KEPT] D:\deepseek-workspace\1w\ppt-6ad93034\verification\selftest_workspace
