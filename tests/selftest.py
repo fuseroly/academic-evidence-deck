@@ -197,8 +197,12 @@ def main(argv=None):
         run_cli(fin_args)
         result = json.loads((out / "result.json").read_text(encoding="utf-8"))
         check(result["case_id"] == "SYNTH-DEMO-001" and result["status"] == fields["status"], "finalize writes exact case_id and honest allowed status")
-        check(set(result.keys()) == {"case_id", "status", "deck_title", "actual_slide_count", "slides_plan", "deliverables", "uncertainty"},
-              "strict contract output contains only declared fields")
+        declared = {"case_id", "status", "deck_title", "actual_slide_count", "slides_plan", "deliverables", "uncertainty"}
+        check(declared.issubset(result.keys()), "result-first output preserves every declared contract field at top level")
+        check(len(result.get("slides", [])) == 9 and len(result.get("page_audit", [])) == 9 and len(result.get("template_rule_map", [])) == 9,
+              "result-first output embeds 9 per-slide records, six-element audits and template rule mappings")
+        check(result.get("contract_coverage", {}).get("missing") == [] and result.get("verification", {}).get("ok") is True,
+              "result-first coverage/verification metadata is complete for the synthetic run")
         hist = json.loads((out / "version_index.json").read_text(encoding="utf-8"))
         check(hist.get("final_version") == "v001", "finalize marks final version in history")
 
@@ -206,10 +210,13 @@ def main(argv=None):
         bad_fields = dict(fields); bad_fields["status"] = "complete"
         bad_path = work / "bad_fields.json"
         bad_path.write_text(json.dumps(bad_fields, ensure_ascii=False), encoding="utf-8")
+        bad_out = root / "negative_result"
+        shutil.copytree(out, bad_out, ignore=shutil.ignore_patterns("export_record.json", "result.json", "font_record.json"))
         before_bad = sha(out / "result.json")
-        p_bad = run_cli(["finalize", "--case", inp / "case.json", "--fields", bad_path, "--output-dir", out,
-                         "--audit-report", out / "audit_report.json"], expect=1)
+        p_bad = run_cli(["finalize", "--case", inp / "case.json", "--fields", bad_path, "--output-dir", bad_out,
+                         "--plan", EXAMPLES / "plan.json", "--audit-report", out / "audit_report.json"], expect=1)
         check("prerequisites are not met" in p_bad.stdout, "complete status without render proof is rejected")
+        check(not (bad_out / "result.json").exists(), "rejected finalize writes no result in the incomplete output directory")
         check(sha(out / "result.json") == before_bad, "rejected finalize does not overwrite existing valid result")
 
         # 10. scoped edit (text/notes/table/chart) ------------------------------

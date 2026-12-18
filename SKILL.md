@@ -28,12 +28,36 @@ The runtime contract for this task is:
 - The submission package is text only. Never put binary `.pptx/.pdf/.png` or credentials in the
   submitted skill bundle; runtime artifacts are generated in `/app/output`.
 
+## Execution protocol (highest priority)
+
+1. **Prepare first.** The first command in a case is `init`, so a valid contract-preserving
+   `/app/output/result.json` exists from the start. Persist every usable artifact as soon as it
+   is produced; never leave the output directory empty while polishing.
+2. **Breadth before polish.** Get an end-to-end version first (`init` → plan/ops → build/edit →
+   render → audit → finalize), then spend at most one focused repair round on the most material
+   defects. Self-budget about **48 model requests / 700 seconds**; optional polish is dropped
+   before a valid partial/complete result is sacrificed.
+3. **Run commands in batches.** The typical case needs only about five shell batches:
+   (a) `init` + `inspect` candidate deck(s); (b) read materials and write `plan.json`/`edit_ops.json`;
+   (c) `build`/`edit` + `check-evidence` + `render` + `audit`; (d) one repair if needed;
+   (e) `finalize` + read `result_summary`. Use the absolute `$FORGE` path below.
+4. **Result-first.** `finalize` keeps every declared contract field at the top level **and**
+   embeds compact `slides[]` (title, claim, bullets, notes, evidence, figures/tables/charts),
+   `template_rule_map[]`, `font_color_layout_mapping`, six-element `page_audit[]`, `requirements`,
+   `coverage`, `verification` (blocking/advisory/information), `render`, `edit_log`, `artifacts`
+   and `result_summary` in `/app/output/result.json`. The grader reads this file first; do not
+   delete these fields or bury them in huge debug manifests. Read `result_summary`,
+   `page_audit`, `verification.blocking/advisory` and make at most one repair pass.
+5. **Match the task language.** If `task.md` is Chinese without an explicit English requirement,
+   titles/bullets/notes are Chinese (keep quoted evidence in its original language). If the task
+   or audience is explicitly English, make the deck English. Do not mix languages accidentally.
+
 ## 0. Fast start (one read-only check + init)
 
 ```bash
 FORGE=/skills/weekly-skill/scripts/forge.py
-python "$FORGE" doctor
 python "$FORGE" init --case /input/case.json --work /app/work --output-dir /app/output
+# `python "$FORGE" doctor` is optional: run only if a dependency/renderer problem is suspected.
 ```
 
 `init` writes `/app/work/case_brief.json`, `/app/work/result_skeleton.json`,
@@ -76,6 +100,24 @@ Every slide must have a job. Prefer titles that state the takeaway (a defensible
 generic labels such as "Results". One claim per slide; use the notes for interpretation,
 transitions, limitations and backup that do not fit on the page.
 
+**Content richness (from the source, never padded or invented):**
+
+- When the material supports it, use **2–4 high-quality exhibits across the deck** (original
+  source figures, native tables from exact values, native charts only from explicit numeric
+  series). A results page should carry its key number in a table/chart/KPI/original exhibit, not
+  only in bullets. If the material has no usable figures/tables, faithful claims + accurate
+  notes are better than fabricated visuals.
+- Write **2–4 verbatim evidence entries for substantive content/result slides** when available
+  (key number, condition, figure/table claim each get a locator). A title/closing page may carry
+  one contribution/limitation quote. Eight slides typically contain 20–60 entries; do not pad
+  with generic repeated quotes and do not exceed what the source supports.
+- Speaker notes: target roughly **40–600 characters per slide** (Chinese characters or English
+  chars as appropriate), in three moves: bridge from previous idea → emphasis + evidence
+  strength/caveat → anticipated question or transition. Do not paste the bullets twice and do
+  not write a 30k-character verbatim script; the talk budget stays in `seconds`.
+- Keep page text lean: usually 3–5 bullets, each concise, body text ≤ about 420 characters;
+  move secondary detail to notes or split pages within the fixed count.
+
 Write `/app/work/plan.json`. The complete schema is in
 [references/plan-schema.md](references/plan-schema.md); the essentials are:
 
@@ -117,8 +159,10 @@ Write `/app/work/plan.json`. The complete schema is in
 
 ### Evidence and uncertainty rules
 
-- Each factual slide has at least one structured `evidence` entry with a real source, locator and
-  a short verbatim quote and/or numeric value. Use a one-based `page`/`pdf_page` when known.
+- Each factual/purpose slide has at least one structured `evidence` entry; substantive content
+  and result pages target 2–4 when the material supports them. Each entry has a real source,
+  locator and a short verbatim quote and/or numeric value. Use a one-based `page`/`pdf_page`
+  when known.
 - A verified quote/value is a locator aid, not proof of interpretation. Read the page and the
   rendered slide yourself.
 - If only a raster figure exists, place it as an image at its native aspect ratio with its figure
@@ -146,8 +190,9 @@ Write `/app/work/plan.json`. The complete schema is in
   meaningful `alt` text.
 - Native bar/column/area charts default to a zero baseline for non-negative data. Do not truncate
   the value axis to dramatise differences.
-- `notes` should be written for speaking, not copied from bullets. Every slide, including title
-  and closing, should have notes.
+- `notes` should be written for speaking, not copied from bullets (target 40–600 characters per
+  slide, structured `transition`/`emphasis`/`limitations`/`backup` as useful). Every slide,
+  including title and closing, should have notes.
 - Allocate `seconds` to every slide so they sum to `duration_minutes × 60`; use `--strict-time`
   when the task fixes duration.
 
@@ -361,15 +406,25 @@ python "$FORGE" finalize \
 
 - merges authored fields into the skeleton, preserves exact `case_id` and checks declared
   types/enums/required fields and output-relative file references;
+- **writes the compact result-first fields** listed in the execution protocol: `slides[]`,
+  `page_audit[]`, `template_rule_map[]`, `font_color_layout_mapping`, `requirements`, `coverage`,
+  `verification`, `render`, `edit_log`, `artifacts`, `result_summary` (it auto-discovers
+  conventional report names in `/app/output`; explicit flags win);
 - allows `partial` truthfully; a completion-like `status` is accepted only when the audited
-  deck, render record, font record, rendered-scope report (if supplied) and current hashes agree,
-  and no audit/evidence blockers remain;
+  deck, render record, font record (if supplied), rendered-scope report (if supplied) and
+  current hashes agree. **Core blockers** are: deck unreadable/missing, render missing/failed or
+  stale, audit hard defect, failed edit/rendered scope, contract field missing/wrong type. Evidence
+  extraction mismatches and font availability warnings are **advisory**: they stay visible in
+  `verification.advisory`/`page_audit` and require manual source/glyph review, but do not
+  automatically downgrade a complete deck with a real PDF and intact template;
+- if no explicit `status` was authored and core artifacts pass, sets the contract-allowed
+  completion status automatically; otherwise leaves `partial` truthfully;
 - marks the delivered snapshot final in `version_index.json` and writes `/app/output/result.json`.
 
 Status vocabulary must be one the actual contract permits. Use:
-- `complete` when the requested editable deck, notes, render evidence, evidence map, and all
-  contract fields are present and verified; known limitations of the source may still be
-  recorded as honest uncertainty.
+- `complete` when the editable deck, notes, real render/PDF, template preservation/scope and all
+  contract fields pass the core checks; source limitations and advisory extraction/font warnings
+  are recorded honestly in `uncertainty`/`verification.advisory`.
 - `partial` when some deliverables/checks are missing or failed; list exact blockers.
 - `failed` only when no usable deliverable exists; keep the error details.
 

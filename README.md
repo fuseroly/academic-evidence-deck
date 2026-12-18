@@ -63,9 +63,13 @@ offline machinery for the reproducible and auditable parts.
   missing notes/alt/evidence/page numbers, truncated bar axes, stale render/edit records and
   template theme/layout drift. The skill explicitly requires the Agent to inspect every rendered
   page and re-check values against the source.
-- **Contract-preserving result (`finalize`)** — merges authored fields into the contract skeleton,
-  validates required fields/types/enums/output-relative paths, respects strict schemas, and only
-  accepts completion-like status when audit + render + current hashes + evidence gates pass.
+- **Result-first, contract-preserving `finalize`** — keeps every declared field at top level and
+  embeds compact `slides[]` (title, claim, bullets, notes, evidence, figures/tables/charts),
+  `page_audit[]`, `template_rule_map[]`, `font_color_layout_mapping`, `requirements`, `coverage`,
+  `verification` (blocking/advisory/information), `edit_log`, `artifacts` and `result_summary`.
+  Core completion blockers are missing/unreadable deck, missing/stale render, audit hard defects,
+  failed edit/rendered scope, stale font record, or contract errors; evidence extraction/font
+  availability findings remain visible advisories for manual review.
 
 ## Requirements
 
@@ -145,11 +149,12 @@ fixtures only**):
 | Scoped edit (5 ops) | 5→5 slides; 0 scope violations; 3 modified / 2 unchanged; input hash unchanged |
 | Rendered pixel scope | 2 untouched slides pixel-identical; 3 edited slides changed within allowed set; restricting allowed set to slide 2 alone is refused (2 out-of-scope) |
 | Font provenance | `font_record.json` hash-bound to deck; requested/theme fonts, embedded-font status, availability method/results recorded |
+| Result-first output | compact `result.json` (~45 KB demo) mirrors all 7 contract fields and embeds 9 `slides[]`, 9 six-element `page_audit[]`, 9 `template_rule_map[]`, verification/requirements/artifacts; tested 71 assertions total |
 | Advanced edit (8 ops) | 5→5 slides; 0 scope violations; added/replaced picture; added text/slide; move/delete; valid re-render |
 | Negative guards | unevidenced numeric edit refused without candidate; false `complete` rejected without overwriting valid result; unauthorized changes detected |
 | No-template fallback | true 13.333×7.5 in 16:9; positive title geometry; all content inside canvas |
 
-Full transcript: [verification/selftest_stdout.txt](verification/selftest_stdout.txt) (68 passing
+Full transcript: [verification/selftest_stdout.txt](verification/selftest_stdout.txt) (71 passing
 assertions). This is software evidence only—not an official score, controlled productivity study,
 or scientific validation.
 

@@ -56,9 +56,12 @@ Deck Forge 仍由 Agent 负责读论文、组织叙事、判断科学含义并�
 - **`audit` 机械门 + 强制视觉签收**：检查画布外对象、过小字号、图片拉伸、占位符文字、预计文本
   溢出/重叠、密集表格/正文、缺失备注/alt/证据/页码、截断柱图轴、过期渲染/编辑记录、模板主题/
   版式漂移。Skill 要求 Agent 打开 contact sheet 与每一页 PNG 逐页检查，并回原文核对数字/图注。
-- **`finalize` 合同化结果**：合并作者填写字段，校验必需字段/类型/enum/输出相对路径是否存在；
-  严格 schema 时不添加未声明键；只有审计、真渲染、当前哈希与证据门一致才接受 complete 类状态；
-  否则诚实 `partial` 并列出 blocker。写入 `/app/output/result.json`，失败不覆盖已有有效结果。
+- **result-first 合同化终稿 `finalize`**：保留全部声明合同字段在顶层，并嵌入紧凑 `slides[]`
+  （标题/主张/要点/备注/证据/图/表/原生图表）、`page_audit[]`（六要素逐页）、
+  `template_rule_map[]`、`font_color_layout_mapping`、`requirements`、`coverage`、
+  `verification`（blocking/advisory/information）、`edit_log`、`artifacts`、`result_summary`。
+  核心阻断仅为 deck 缺失/不可读、渲染缺失/过期、审计硬缺陷、编辑/像素范围失败、字体记录过期
+  或合同字段错误；证据抽取/字体可用性发现留在 advisory 供人工核对，不自动把完整成稿降级。
 - **`doctor` 只读环境探测**：列出 Python/依赖/Office/PDF 栅格器可用性，缺工具时不伪造输出。
 
 ## 依赖与快速使用
@@ -133,11 +136,12 @@ cat examples/minimal-demo/README.md
 | 受控编辑（5 操作） | 5→5 页，0 scope violations，3 页修改/2 页未变，起始稿哈希未变 |
 | 渲染像素范围 | 2 张未改页像素完全一致；3 张修改页变化均在允许集合内；仅允许第2页时正确拒绝（2 页 out-of-scope） |
 | 字体记录 | `font_record.json` 与成稿哈希绑定；请求/主题字体、嵌入状态、可用性方法已记录 |
+| Result-first 输出 | 约 45 KB 的演示 `result.json` 保留全部 7 个合同字段，内嵌 9 条 `slides[]`、9 条六要素 `page_audit[]`、9 条 `template_rule_map[]` 及 verification/requirements/artifacts；总计 71 条断言通过 |
 | 高级结构编辑（8 操作） | 5→5 页，0 scope violations；新增/替换图、加文本、位置2插页、移页、删页；重渲成功 |
 | 负向保护 | 无证据数字修改被拒且不写候选；缺渲染证明的 complete 被拒且不覆盖旧结果；越权修改被检出 |
 | 无模板回退 | 真 13.333×7.5 in 16:9，标题高度为正，全部有内容对象在画布内 |
 
-完整记录：[verification/selftest_stdout.txt](verification/selftest_stdout.txt)（68 条断言通过）。
+完整记录：[verification/selftest_stdout.txt](verification/selftest_stdout.txt)（71 条断言通过）。
 这只是软件回归证据，不是官方分数、受控效率研究或科学验证；未虚构官方对照增益。
 
 ## 仓库目录

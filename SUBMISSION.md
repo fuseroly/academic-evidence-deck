@@ -77,10 +77,16 @@
    时间不一致、模板主题/版式清单不一致、图表截断轴、渲染记录/编辑报告与当前 PPTX 哈希不一致
    等。硬缺陷非零退出；警告逐项修复或披露。Skill 强制 Agent 打开 contact sheet 和每页 PNG
    逐页检查，并回原文核对数字/图注，机械通过不等于科学/视觉合格。
-9. **`finalize` — 合同化、诚实的结果**：把作者填写的 `result_fields.json` 合并入骨架，验证
-   必需字段/类型/enum/输出相对文件存在；严格 `additionalProperties:false` 时不塞入未声明字段；
-   只有审计/渲染/哈希一致且证据无 blocker 时才接受 completion 类状态；写 `/app/output/result.json`
-   并将对应版本标为 final。任何字段未填、状态不实、路径不存在或缺少渲染证明都不会被静默放过。
+9. **`finalize` — result-first、合同化、诚实的结果**：把作者填写字段合并入骨架，保留全部合同
+   字段于顶层，同时自动嵌入紧凑 `slides[]`（逐页标题/主张/要点/备注/证据/图/表/原生图表数据）、
+   `page_audit[]`（主线、页结构、图表引用、讲解逻辑、模板约束、导出渲染六要素逐页）、
+   `template_rule_map[]`、`font_color_layout_mapping`、`requirements`、`coverage`、分层
+   `verification`（blocking/advisory/information）、`render`、`edit_log`、`artifacts`、
+   `result_summary`。完整调试材料留文件系统，不把 result.json 撑到数百 KB。核心阻断限定为
+   缺/坏 deck、缺/失败/过期渲染或哈希不符、审计硬缺陷、编辑/像素范围失败、字体记录过期、合同
+   字段缺失/类型错误；证据抽取/字体可用性发现作为 advisory 保留真实可见，不因过严误杀完整稿。
+   若未显式填写 status 而核心产物通过，会按合同允许值自动判为 complete；否则诚实 partial。
+   写 `/app/output/result.json` 并将交付版本标为 final；失败不覆盖已有有效结果。
 
 ### 可靠性与异常处理
 
@@ -117,6 +123,9 @@
   （像素完全一致），3 张修改页被允许且可见变化；仅允许第 2 页时错误放行被拒绝（2 页 out-of-scope）。
 - **字体记录**：`font_record.json` 的 `pptx_sha256` 与成稿一致；记录请求/主题字体（测试环境
   Arial/Calibri）、无嵌入字体文件、Windows 注册表可用性方法；机械审计与 finalize 校验哈希。
+- **Result-first 终稿**：合成演示的 `result.json` 约 45 KB，顶层保留全部 7 个声明合同字段，
+  同时内嵌 9 条逐页 `slides[]`、9 条六要素 `page_audit[]`、9 条 `template_rule_map[]`、
+  font/color/layout 映射、requirements/coverage/verification/artifacts；71 条合成断言全部通过。
 - **结构/对象高级编辑**：8 个操作（新增/替换图、加文本、改标题/正文、在位置2插页、移页、
   删页）后仍 5 页、0 scope violations；被移动页图表与新增图片/文本保持原生；重新渲染 PDF
   5 页成功。

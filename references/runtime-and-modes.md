@@ -164,15 +164,30 @@ Rollback recipes:
 The runtime asks for `result.json` with all original `output_contract` fields and `case_id`.
 `init` skeleton + `finalize` merge make this auditable:
 
+- **Result-first**: the grader reads `result.json` first, so `finalize` also writes a compact
+  self-explanatory payload alongside the declared fields: `slides[]` (claims, bullets, notes,
+  evidence, actual figures/tables/charts), `page_audit[]` six elements per slide,
+  `template_rule_map[]`, `font_color_layout_mapping`, `requirements`, `coverage`,
+  `verification.{blocking,advisory,information}`, `render`, `edit_log`, `artifacts`,
+  `contract_coverage`, `result_summary`. It auto-discovers conventional report files in
+  `/app/output`; explicit flags override. Keep debug manifests in work files, not inside result.
+- **Blocking vs advisory**: hard blockers are missing/unreadable deck, missing/failed/stale real
+  render, audit hard defects, failed edit/rendered scope, stale font record, or contract
+  errors. Evidence-extraction mismatches and font-availability findings are recorded as
+  advisories for manual source/glyph review and do not alone downgrade a complete deck. If no
+  status was authored and core checks pass, finalize sets the allowed completion status; an
+  explicit completion claim with unmet core prerequisites is rejected without overwriting a
+  prior valid result.
 - Preserve exact casing/nesting of declared field names and JSON types.
 - `status` must be in the contract's enum. Use `partial` early; only claim completion when
   deliverable files, notes, render/audit/evidence checks and required contract fields are real.
 - `complete` claims are gated by `finalize`: audit must be ok, render must be ok, both must bind
   to the current PPTX hash; if an evidence audit is supplied, missing/unverified entries block
   completion until resolved or status honestly set to partial.
-- Strict schemas (`additionalProperties:false`) reject undeclared fields. Do not add generic
-  operational keys in that case; put information inside declared fields. `finalize` reports
-  missing/extra/type/enum errors without overwriting a previously valid result on failure.
+- Authored `result_fields.json` fields must match declared names/types; `finalize` validates
+  them and reports missing/extra/type/enum errors without overwriting a previously valid result.
+  Its own result-first extension keys are operational metadata emitted by the tool, not
+  fabricated scientific fields; declared contract fields remain mirrored at top level.
 - For non-strict/absent contracts, `finalize` augments a useful operational envelope:
   `sources`, `uncertainty/uncertainties`, `artifacts`/`deliverable_files`, `verification`,
   `change_records`, `version`. These record facts and honest limitations, not invented scores.

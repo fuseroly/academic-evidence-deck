@@ -39,17 +39,20 @@ Deck Forge self-test workspace: D:\deepseek-workspace\1w\ppt-6ad93034\verificati
 [PASS] audit confirms theme and layout inventory preserved
 [PASS] clean synthetic deck has no audit warnings (got [])
 python.exe : Rotated text discovered. Output will be incomplete.
-所在位置 行:1 字符: 506
-+ ... ion\selftest_stdout_raw.txt'; & $py $st --workdir $wd *> $log; $code= ...
-+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+所在位置 行:1 字符: 672
++ ... \selftest_stdout_raw.txt'; & $py $st --workdir $wd *> $lograw; $code= ...
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (Rotated text di... be incomplete.:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
 [PASS] pypdf extracts page-indexed text from the real exported PDF
 [PASS] finalize writes exact case_id and honest allowed status
-[PASS] strict contract output contains only declared fields
+[PASS] result-first output preserves every declared contract field at top level
+[PASS] result-first output embeds 9 per-slide records, six-element audits and template rule mappings
+[PASS] result-first coverage/verification metadata is complete for the synthetic run
 [PASS] finalize marks final version in history
 [PASS] complete status without render proof is rejected
+[PASS] rejected finalize writes no result in the incomplete output directory
 [PASS] rejected finalize does not overwrite existing valid result
 [PASS] scoped edit passes with zero scope violations
 [PASS] edit changes exactly slides 2–4 and leaves two slides untouched
@@ -79,10 +82,10 @@ python.exe : Rotated text discovered. Output will be incomplete.
 SELFTEST SUMMARY
 {
   "synthetic_fixture_only": true,
-  "started_at": "2026-12-18T18:10:21.958674+00:00",
+  "started_at": "2026-12-18T18:20:04.742190+00:00",
   "checks": [],
   "ok": true,
-  "finished_at": "2026-12-18T18:11:04.969225+00:00",
+  "finished_at": "2026-12-18T18:20:46.572006+00:00",
   "render_ok": true,
   "workspace": "D:\\deepseek-workspace\\1w\\ppt-6ad93034\\verification\\selftest_workspace",
   "slides": 9,
