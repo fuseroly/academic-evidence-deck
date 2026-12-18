@@ -87,7 +87,8 @@ def _estimate_text_overflow(shape: dict) -> dict | None:
 
 def audit_deck(pptx_path: str | Path, *, template_path=None, plan_path=None, case_path=None,
                pdf_path=None, preview_dir=None, render_record_path=None, edit_report_path=None,
-               evidence_audit_path=None, expected_slides=None, expected_minutes=None) -> dict:
+               evidence_audit_path=None, expected_slides=None, expected_minutes=None,
+               font_record_path=None, rendered_scope_path=None) -> dict:
     pptx = Path(pptx_path).resolve()
     if not pptx.is_file():
         raise ForgeError(f"PPTX not found: {pptx}")
@@ -215,6 +216,28 @@ def audit_deck(pptx_path: str | Path, *, template_path=None, plan_path=None, cas
             hard.append("edit report records scope violations")
         if er.get("output_sha256") != info["sha256"]:
             warnings.append("edit report output hash differs from audited deck (later generation may explain this)")
+    if font_record_path:
+        fr = read_json(font_record_path)
+        checks["font_record_sha_matches"] = fr.get("pptx_sha256") == info["sha256"]
+        if fr.get("pptx_sha256") != info["sha256"]:
+            hard.append("font record refers to a different PPTX hash")
+        checks["font_record_requested"] = len(fr.get("requested_fonts_all", []))
+        checks["font_record_embedded_files"] = len(fr.get("embedded_font_files", []))
+        checks["font_record_confirmed_missing"] = fr.get("confirmed_missing_by_local_font_database", [])
+        checks["font_record_unverified"] = fr.get("unverified_availability", [])
+        if checks["font_record_confirmed_missing"]:
+            warnings.append("font record reports locally missing fonts (renderer may substitute): " + ", ".join(checks["font_record_confirmed_missing"][:8]))
+        if checks["font_record_unverified"]:
+            warnings.append("font availability could not be verified locally for: " + ", ".join(checks["font_record_unverified"][:8]))
+    if rendered_scope_path:
+        rs = read_json(rendered_scope_path)
+        checks["rendered_scope_ok"] = bool(rs.get("ok"))
+        checks["rendered_scope_summary"] = rs.get("summary")
+        checks["rendered_scope_after_sha_matches"] = (rs.get("after_pptx_sha256") in (None, info["sha256"]))
+        if not rs.get("ok"):
+            hard.append("rendered pixel scope check reports violations")
+        if rs.get("after_pptx_sha256") not in (None, info["sha256"]):
+            hard.append("rendered pixel scope report refers to a different candidate PPTX hash")
 
     per_slide = []
     total_notes = 0
@@ -417,7 +440,8 @@ def cmd_audit(args) -> int:
     rep = audit_deck(args.pptx, template_path=args.template, plan_path=args.plan, case_path=args.case,
                      render_record_path=args.render_record, edit_report_path=args.edit_report,
                      evidence_audit_path=args.evidence_audit, expected_slides=args.expected_slides,
-                     expected_minutes=args.expected_minutes)
+                     expected_minutes=args.expected_minutes, font_record_path=args.font_record,
+                     rendered_scope_path=args.rendered_scope)
     if args.out:
         atomic_write_json(args.out, rep)
     summary = {"ok": rep["ok"], "slide_count": rep["slide_count"], "hard_defects": rep["hard_defects"],
@@ -437,6 +461,8 @@ def add_audit_parser(sub):
     p.add_argument("--render-record", default=None)
     p.add_argument("--edit-report", default=None)
     p.add_argument("--evidence-audit", default=None)
+    p.add_argument("--font-record", default=None)
+    p.add_argument("--rendered-scope", default=None)
     p.add_argument("--expected-slides", type=int, default=None)
     p.add_argument("--expected-minutes", type=float, default=None)
     p.set_defaults(func=cmd_audit)

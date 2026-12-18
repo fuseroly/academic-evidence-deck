@@ -230,6 +230,51 @@ def _geom_in(shape):
         return None
 
 
+def inherited_placeholder_pt(layout, slide_ph=None, *, kind: str = "body"):
+    """Best-effort effective level-1 font size from layout placeholder → master text style.
+
+    Returns None if the template does not declare one. Used only for template body/title
+    placeholders; standalone added shapes keep explicit hierarchy sizes.
+    """
+    idx = None
+    typ = None
+    if slide_ph is not None:
+        try:
+            idx = int(slide_ph.placeholder_format.idx)
+            typ = ptype(slide_ph)
+        except Exception:
+            pass
+    if layout is not None:
+        # Layout-level lstStyle override for the matching placeholder.
+        try:
+            for ph in layout.placeholders:
+                same_idx = idx is not None and pidx(ph) == idx
+                same_type = typ is not None and ptype(ph) == typ and idx is None
+                if not (same_idx or same_type):
+                    continue
+                for xp in (".//a:lstStyle/a:lvl1pPr/a:defRPr/@sz", ".//a:lstStyle/a:lvl2pPr/a:defRPr/@sz"):
+                    vals = ph._element.xpath(xp)
+                    if vals:
+                        try:
+                            return int(vals[0]) / 100.0
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+        try:
+            master = layout.slide_master
+            t = typ or ("TITLE" if kind == "title" else "BODY")
+            style_name = "titleStyle" if t in {"TITLE", "CENTER_TITLE"} or kind == "title" else "bodyStyle"
+            vals = master._element.xpath(f".//p:txStyles/p:{style_name}/a:lvl1pPr/a:defRPr/@sz")
+            if not vals and style_name == "bodyStyle":
+                vals = master._element.xpath(".//p:txStyles/p:otherStyle/a:lvl1pPr/a:defRPr/@sz")
+            if vals:
+                return int(vals[0]) / 100.0
+        except Exception:
+            pass
+    return None
+
+
 def content_box(slide, ctx, layout=None, title=None, fallback_placeholder=None):
     """Find the body area: existing body placeholder → layout body placeholder → title-derived."""
     title = title or shape_title(slide)
@@ -284,14 +329,23 @@ def fill_title(slide, title_text, role, ctx, slide_plan, report):
     if sh is not None:
         sz = None
         if role not in TITLE_ROLES and role not in SECTION_ROLES:
-            sz = ctx["title_pt"]
+            inherited = inherited_placeholder_pt(slide.slide_layout, sh, kind="title")
+            target_pt = float(inherited) if inherited else float(ctx["title_pt"])
             g = _geom_in(sh)
-            # Long titles: allow a modest size reduction rather than wrapping into the body.
+            # Keep the template's title size exactly when the claim fits on the title line(s).
             if g:
-                max_em = max(8.0, (g[2] - 0.12) * 72 / sz)
+                usable_w = max(60.0, (g[2] - 0.12) * 72)
+                max_em = max(8.0, usable_w / target_pt)
                 if display_width_em(title_text) > max_em:
-                    sz = max(24.0, min(sz, (g[2] - 0.12) * 72 / max(display_width_em(title_text), 1.0) * 0.98))
+                    # Long titles: reduce only as much as needed (floor 24pt), never below template floor.
+                    sz = max(24.0, usable_w / max(display_width_em(title_text), 1.0) * 0.98)
                     sz = round(sz * 2) / 2.0
+                    sz = min(sz, round(target_pt * 2) / 2.0)
+                elif inherited and inherited <= 40.0:
+                    # Template size already fits: inherit it without a run-level override.
+                    sz = None
+                else:
+                    sz = min(target_pt, 36.0)
         write_text_frame(sh.text_frame, [{"text": title_text}], default_size=sz,
                          default_bold=True if sz is not None else None,
                          word_wrap=True, margins_in=(0.0, 0.0, 0.0, 0.0))
@@ -497,16 +551,22 @@ def _fill_bullets_placeholder(slide, plan_slide, ctx, report, body_box):
             body.top = Emu(I(box[1]))
             body.width = Emu(I(box[2]))
             body.height = Emu(I(box[3]))
-    sz = fit_font_size(specs, box, candidates=(24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14),
+    inherited = inherited_placeholder_pt(slide.slide_layout, body, kind="body")
+    upper = min(float(inherited), 36.0) if inherited else 28.0
+    base = {32.0, 30.0, 28.0, 26.0, 24.0, 23.0, 22.0, 21.0, 20.0, 19.0, 18.0, 17.0, 16.0, 15.0, 14.0}
+    base = {x for x in base if x <= upper} | {round(upper * 2) / 2.0}
+    sz = fit_font_size(specs, box, candidates=tuple(sorted(base, reverse=True)),
                        bullet_indent_em=0.28, line_factor=1.23, padding=0.22, min_pt=14.0)
+    inherit_size = bool(inherited and abs(sz - float(inherited)) < 0.01 and inherited <= 40.0)
     # Placeholder inheritance supplies the template font and colour; we set only
     # the measured size and spacing so theme/master styling stays in charge.
-    write_text_frame(body.text_frame, specs, default_size=sz, default_align=None,
+    write_text_frame(body.text_frame, specs, default_size=None if inherit_size else sz, default_align=None,
                      space_after_pt=first_nonempty(plan_slide.get("space_after_pt"), 8.0),
                      line_spacing=first_nonempty(plan_slide.get("line_spacing"), 1.08),
                      inherited_bullets=True, bullet_default=None, word_wrap=True)
     report["filled_placeholders"].append("body")
     report["body_font_size_pt"] = sz
+    report["body_size_inherited_from_template"] = inherit_size
     keep = [shape_title(slide), body]
     # Keep only used title+body; other content placeholders are removed.
     remove_placeholders(slide, keep=keep)

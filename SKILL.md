@@ -258,24 +258,49 @@ if used). Native charts keep editable embedded workbooks after `update_chart`.
 ```bash
 python "$FORGE" render \
   --pptx /app/output/presentation.pptx --pdf /app/output/presentation.pdf \
-  --preview-dir /app/output/previews --report /app/output/export_record.json --dpi 144
+  --preview-dir /app/output/previews --report /app/output/export_record.json \
+  --font-record /app/output/font_record.json --dpi 144
+
+# Edit mode only: render the frozen baseline with the same backend/DPI, then compare pixels.
+python "$FORGE" render --pptx /input/starting_deck.pptx \
+  --pdf /app/work/baseline/before.pdf --preview-dir /app/work/baseline/previews \
+  --report /app/work/baseline/export_record.json --dpi 144 --no-contact-sheet
+python "$FORGE" pixel-diff \
+  --before-dir /app/work/baseline/previews --after-dir /app/output/previews \
+  --allow <edited 1-based slide numbers...> \
+  [--region "SLIDE:x0,y0,x1,y1" ...] \
+  --before-pptx /input/starting_deck.pptx --after-pptx /app/output/presentation.pptx \
+  --out /app/output/rendered_scope.json
 
 python "$FORGE" audit \
   --pptx /app/output/presentation.pptx --template /input/template.pptx \
   --plan /app/work/plan.json --case /input/case.json \
   --render-record /app/output/export_record.json --evidence-audit /app/output/evidence_audit.json \
+  --font-record /app/output/font_record.json \
   --out /app/output/audit_report.json --expected-slides <N> --expected-minutes <M>
 ```
 
-For edit mode also pass `--edit-report /app/output/edit_report.json` to `audit`.
+For edit mode also pass `--edit-report /app/output/edit_report.json` and
+`--rendered-scope /app/output/rendered_scope.json` to `audit`.
 
 `render` discovers an installed backend (`LibreOffice` on Linux/macOS, Microsoft PowerPoint COM
 on Windows, or `--backend`), exports a real PDF, rasterizes one PNG per slide, verifies PDF page
 count, PNG dimensions/non-blankness and input hash, and writes `export_record.json` plus a
-`previews/contact_sheet.png`. If export fails, keep the editable PPTX and record a truthful
+`previews/contact_sheet.png`; `font_record.json` records theme/literal requested fonts, embedded
+font files, local availability findings from the OS font registry/fontconfig, and the fact that
+substitution still requires visual review. If export fails, keep the editable PPTX and record a truthful
 partial status—never fabricate a PDF/PNG. If no backend exists, use the environment's
 office-renderer tool or install/declare one; `doctor` reports what is available. When rerunning
 `render`, all old previews are cleared first so stale pages cannot survive.
+
+`pixel-diff` is the rendered counterpart to the package diff: untouched slides must be
+pixel-identical (default per-channel noise threshold 8/255), and any visibly changed pixel on a
+non-allowed slide is a violation. For a bounded change on an allowed slide (for example only a
+title band or one shape), pass `--region "3:x0,y0,x1,y1"` with normalized upper-left→lower-right
+coordinates and a small margin; changed pixels outside every allowed region are counted and
+flagged. A notes-only edit should leave every slide pixel-identical. The report binds both PPTX
+hashes and PNG hashes. This check is meaningful only when both renders use the same backend/DPI;
+rerender the candidate then rerun it after every accepted visual change.
 
 ### Mandatory visual and scientific review
 
@@ -327,9 +352,9 @@ python "$FORGE" finalize \
   --case /input/case.json --fields /app/work/result_fields.json --output-dir /app/output \
   --plan /app/work/plan.json \
   --audit-report /app/output/audit_report.json --render-record /app/output/export_record.json \
-  --evidence-audit /app/output/evidence_audit.json \
+  --evidence-audit /app/output/evidence_audit.json --font-record /app/output/font_record.json \
   --history /app/output/version_index.json --label v001
-# edit mode: also add --edit-report /app/output/edit_report.json
+# edit mode: also add --edit-report /app/output/edit_report.json --rendered-scope /app/output/rendered_scope.json
 ```
 
 `finalize`:
@@ -337,7 +362,8 @@ python "$FORGE" finalize \
 - merges authored fields into the skeleton, preserves exact `case_id` and checks declared
   types/enums/required fields and output-relative file references;
 - allows `partial` truthfully; a completion-like `status` is accepted only when the audited
-  deck, render record and current hashes agree and no audit/evidence blockers remain;
+  deck, render record, font record, rendered-scope report (if supplied) and current hashes agree,
+  and no audit/evidence blockers remain;
 - marks the delivered snapshot final in `version_index.json` and writes `/app/output/result.json`.
 
 Status vocabulary must be one the actual contract permits. Use:
@@ -360,7 +386,7 @@ Never report a score, benchmark comparison or journal conclusion not actually me
 | Native chart cannot represent error bars/complex annotation | Keep original sourced figure; disclose native chart limitation. |
 | Template has few/unusual layouts | `inspect`; allow explicit layout hint or custom elements while keeping template theme/master. |
 | Title/body would overflow | Shorten claim/body or move detail to notes/new page; do not shrink below floors. |
-| Font missing/substituted | Prefer template/theme fonts; `export_record.json` records renderer; record observed substitution/limitation. |
+| Font missing/substituted | Prefer template/theme fonts; read `font_record.json` + `export_record.json`; inspect glyphs in rendered PNGs and record observed substitution/limitation. |
 | Rendering backend absent | Keep PPTX; try declared environment renderer; set partial and record concrete error. Never invent PDF/PNG. |
 | Stale PDF after PPTX change | Rerender; `audit` flags hash mismatch. Never point result at old preview as current. |
 | Scope violation / failed op | Fix target/old anchor or roll back snapshot; never widen scope to hide it. |
@@ -392,9 +418,12 @@ Never report a score, benchmark comparison or journal conclusion not actually me
       text/tables/charts/notes, and real template masters (or fallback disclosed).
 - [ ] Speaker notes exist and are accurate; numbers/units/captions/source locators match source.
 - [ ] `presentation.pdf` and `previews/slide-NNN.png` come from the exact delivered PPTX hash.
+- [ ] `font_record.json` is hash-bound to the delivered deck; availability warnings/substitution
+      risks were considered during visual review.
+- [ ] Edit mode: `rendered_scope.json` is `ok`, untouched slides are pixel-identical and any
+      allowed-region restriction was respected; `audit` received both scope reports.
 - [ ] `audit_report.json` is `ok`, warnings are resolved or disclosed, every page visually checked.
 - [ ] `evidence_map.json`/`evidence_audit.json`, reports, diff (edit), version history present.
 - [ ] `/app/output/result.json` has exact `case_id`, all contract fields, honest status, real
       relative artifact paths, uncertainties and change records.
 - [ ] No credentials, no fabricated data, no stale preview, no placeholder text.
-

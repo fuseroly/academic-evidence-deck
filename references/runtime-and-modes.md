@@ -115,6 +115,20 @@ sheet creation, and unchanged input PPTX hash. `export_record.json` records rend
 command/attempts, timings, stdout/stderr tails, hashes, preview metadata and warnings. A zero
 exit code without actual files is failure.
 
+`render --font-record PATH` also writes a font record bound to the input hash: theme fonts,
+literal fonts referenced in slides/charts/notes, embedded font files found under `ppt/fonts/`,
+local availability from the Windows font registry or `fc-match`, likely substitutions, renderer
+metadata, and limitations. Availability diagnostics do not prove glyph rendering; visual review
+of actual PNGs remains required.
+
+For edits, `forge.py pixel-diff` compares baseline and candidate PNGs rendered by the same
+backend at the same DPI. Untouched pages should be pixel-identical; visible changes on
+non-allowed slides are violations; optional `--region "SLIDE:x0,y0,x1,y1"` normalised rectangles
+limit where allowed slides may change. `rendered_scope.json` records per-slide changed-pixel
+counts/fraction/bbox, hashes and violations. `audit --rendered-scope ...` and `finalize
+--rendered-scope ...` reject failed or stale rendered-scope reports. Pixel equality is visibility
+scope evidence, not scientific correctness.
+
 If no backend/rasterizer is available, a real PDF may exist while previews fail
 (`partial_pdf_only`); record that exact state, do not substitute handmade screenshots as an
 "Office export". Try the environment's declared office-renderer or a permitted dependency
@@ -176,4 +190,3 @@ Distinguish clearly in records:
 
 Never put account credentials, API keys, tokens, `.env` contents, cookies, private local paths or
 unrelated private data into outputs, README, logs or the submitted skill.
-

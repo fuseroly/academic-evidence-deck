@@ -41,6 +41,8 @@
    - 普通要点页填充模板真实 body placeholder，继承模板 bullet/font/colour；视觉/结构页测量
      body placeholder 的真实几何后，在模板主题字体/配色下原生组合图片、面板、表格、图表、
      KPI 卡片、两/三栏、引用、自定义 elements、takeaway 条；全部内容留在画布内。
+   - 标题/正文在模板有效字号可容纳时直接继承 master/layout 字号层级，不为占位符 blanket
+     覆盖；只有保守容量估计显示会溢出时才按测量结果适度下调。
    - 照片/插图 contain-fit 保持原始宽高比并写入 alt text；表格为原生 table，表头用模板强调色、
      数值右对齐、字号自动分档；图表为原生 chart 并嵌入可编辑数据，非负柱/条/面积图零基线。
    - 每页写演讲备注（transition/emphasis/limitations/backup 等）并记录备注字符数；逐页生成
@@ -61,11 +63,15 @@
      对象的规范化 XML 哈希、**图表关系 part 哈希**、对象增删、备注、页序；未在操作授权中的
      变化列入 `scope_violations` 并使严格模式失败。输出 `edit_report.json`、`deck_diff.json`
      和版本历史；任何失败候选不进入交付，可从 `work/versions/<label>/` 快照回滚。
+   - **渲染像素范围**：`pixel-diff` 对同一后端/DPI 的真实基线/候选 PNG 逐页比较；未改页须
+     像素一致，非允许页出现可见变化即违规，允许页可用归一化矩形限制变化区域；记录变化
+     像素数/比例/包围盒与前后 PPTX/PNG 哈希，`audit`/`finalize` 都会拒绝失败或过期报告。
 7. **`render` — 真导出、真记录**：自动发现已安装的 PowerPoint COM（Windows）或
    LibreOffice（Linux/macOS），转出真 PDF 并生成逐页 PNG（PyMuPDF/pypdfium2/pdftoppm/mutool，
    PowerPoint 后端直接导出）。校验 PDF 签名字节/页数=幻灯片数、PNG 数量/签名/像素尺寸/非全空、
    contact sheet、输入哈希未变；`export_record.json` 记录后端/版本/命令/尝试/耗时/哈希/警告。
-   每次重渲先清理旧 PNG，避免新旧版本混用。
+   每次重渲先清理旧 PNG，避免新旧版本混用。`--font-record` 记录主题/字面请求字体、嵌入字体
+   文件、OS 注册表/fc-match 的本地可用性结果和限制；字体可用性只作诊断，仍要求逐页字形检查。
 8. **`audit` — 机械门 + 强制人工/Agent 视觉签收**：检查画布外对象、过小字号、图片拉伸、图表
    无可读系列、占位符文字、预计文本溢出/重叠、表格/正文密度、缺失备注/页码/alt、无证据、
    时间不一致、模板主题/版式清单不一致、图表截断轴、渲染记录/编辑报告与当前 PPTX 哈希不一致
@@ -107,6 +113,10 @@
 - **受控编辑**：5 页起始稿应用 5 个操作，5 页进/出，**0 scope violations**；准确修改 3 页
   （文字+备注、表格、图表），2 页保持不变；输入文件 SHA 未变；段落原 bold/24pt 保留；
   表格 64→65；原生图表数据/图题原位更新；`deck_diff.json` 检出图表 part 变化。
+- **渲染像素范围**：同一 PowerPoint 后端/100dpi 渲染基线与候选；2 张未改页 changed_pixels=0
+  （像素完全一致），3 张修改页被允许且可见变化；仅允许第 2 页时错误放行被拒绝（2 页 out-of-scope）。
+- **字体记录**：`font_record.json` 的 `pptx_sha256` 与成稿一致；记录请求/主题字体（测试环境
+  Arial/Calibri）、无嵌入字体文件、Windows 注册表可用性方法；机械审计与 finalize 校验哈希。
 - **结构/对象高级编辑**：8 个操作（新增/替换图、加文本、改标题/正文、在位置2插页、移页、
   删页）后仍 5 页、0 scope violations；被移动页图表与新增图片/文本保持原生；重新渲染 PDF
   5 页成功。
@@ -123,7 +133,7 @@
 | 临时找空白模板/覆盖母版主题 | 读实际模板并保留主题/master；审计主题哈希与版式清单 |
 | 靠记忆写数字/图注，或按图猜数 | 逐页证据条目 + 可从抽取文本核对；位图只引用不取数 |
 | 图表/表格改一处忘其他处 | 显式按对象操作并要求每个数值变更带证据；diff 按页/对象报告 |
-| 改一页顺手改坏未改页 | 稳定 slide_id + XML/图表 part 哈希范围检查；未授权变化拒绝 |
+| 改一页顺手改坏未改页 | 稳定 slide_id + XML/图表 part 哈希范围检查，再加同后端/DPI 逐页像素范围比较；未授权变化拒绝 |
 | PDF/PNG 来自旧版本或未检查 | 真后端导出记录绑定 PPTX/PDF/PNG 哈希、页数与像素检查；重渲清旧图 |
 | 多轮后不知哪版能交 | `version_index.json` + `work/versions/<label>/` 不可变快照，final 标记 |
 | `result.json` 字段缺失/状态注水 | 合同解析/类型检查/路径检查；completion 状态受审计/渲染/证据门约束 |

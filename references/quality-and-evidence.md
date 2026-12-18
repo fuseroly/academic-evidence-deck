@@ -232,6 +232,13 @@ underestimates, or aesthetics/narrative quality.
 - Read `deck_diff.json`: unchanged slides should show status unchanged; changed slides list
   exact targets; any scope violation means fail/rollback. Whole-file hash changes from package
   save metadata are expected; per-part XML evidence is authoritative for minimal scope.
+- Render baseline and candidate with the same backend/DPI and run `pixel-diff`: non-allowed
+  slides should be pixel-identical, allowed slides should change only inside intended regions
+  when regions are supplied, and notes-only edits should leave the whole deck pixel-identical.
+  Review the changed pixels visually—the diff proves scope, not that the new content is correct.
+- `font_record.json` records theme/literal fonts, embedded files and local availability. Treat
+  missing/unverified fonts as warnings requiring glyph inspection in the actual previews, not as
+  automatic render failures or automatic proof of substitution.
 
 ## 6. Innovation and verification claims (honest wording)
 
@@ -248,6 +255,9 @@ This skill's implementable contributions:
   notes, chart parts and shape inventory; immutable snapshot history + rollback.
 - **Reality-bound export record**: actual Office backend execution, PDF/PNG page-count checks,
   pixel variance, input/output hashes, backend/version/attempt logs; audit refuses stale preview.
+- **Rendered scope + font provenance**: baseline-vs-candidate pixel comparison with per-slide and
+  allowed-region enforcement, plus hash-bound font/embedded-font availability record; both feed
+  audit/finalize freshness gates.
 - **Contract-preserving result finalization**: flexible output_contract parsing, strict schema
   respect, typed/no-default skeleton, required/enum/file validation, honest completion gates.
 
@@ -275,4 +285,3 @@ conditions; qualitative design rationale is labelled as rationale, not measured 
   agent visual review is mandatory and may catch defects audit misses or false-positive warnings.
 - `finalize` validates JSON structure/types/presence/hashes; it cannot validate truth of prose.
   Scientists remain responsible for final accuracy and disclosure.
-

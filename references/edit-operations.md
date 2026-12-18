@@ -319,6 +319,48 @@ Expected allowed changes are derived from applied operations:
   may normalize package metadata/timestamps, so whole-file SHA always differs; per-slide part
   hashes/XML comparisons are the evidence of minimal scope.
 
+## Rendered pixel scope (`forge.py pixel-diff`)
+
+Package XML scope and visible scope answer different questions. The first proves that untouched
+objects were not rewritten; the second proves that they did not change on screen after real
+rendering. Run both for edits:
+
+1. Render the frozen baseline and the candidate with the **same backend and DPI**:
+   `forge.py render --pptx /input/starting_deck.pptx --pdf /app/work/baseline/before.pdf
+   --preview-dir /app/work/baseline/previews --report /app/work/baseline/export_record.json
+   --dpi 144 --no-contact-sheet` (baseline file is never modified), then render the candidate to
+   `/app/output/previews`.
+2. Run `forge.py pixel-diff --before-dir <baseline previews> --after-dir /app/output/previews
+   --allow <edited slide numbers> [--region "SLIDE:x0,y0,x1,y1" ...] --before-pptx
+   /input/starting_deck.pptx --after-pptx /app/output/presentation.pptx --out
+   /app/output/rendered_scope.json`.
+
+Behavior:
+
+- Images are converted to RGB and compared per pixel. A pixel counts as changed when any channel
+  differs by more than `--threshold` (default 8/255; increase slightly only for known nondeterministic
+  renderers, never to hide real change). Slides with zero / below `--min-fraction` changed pixels
+  are `identical` if not allowed, `allowed_unchanged` if allowed (normal for notes-only edits).
+- An allowed slide with visible change is `allowed_changed`. A non-allowed slide with visible
+  change is `out_of_scope` and makes the command exit 1.
+- Optional `--region "SLIDE:x0,y0,x1,y1"` uses normalized coordinates from slide upper-left (0,0)
+  to lower-right (1,1); repeat for multiple rectangles/slides. On an allowed slide with region(s),
+  every changed pixel must fall inside at least one allowed rectangle. Otherwise status is
+  `region_violation` with outside pixel count/bbox. Include a small margin around the intended
+  region to accommodate antialiasing/line growth; do not use it to hide unrelated edits.
+- Report includes per-slide changed pixel count/fraction, mean absolute channel difference,
+  bounding box in pixels and normalized coordinates, before/after PNG SHA-256 and optional
+  before/after PPTX hashes, plus summary/violations. Missing previews or dimension mismatch are
+  violations when relevant.
+- `forge.py audit --rendered-scope /app/output/rendered_scope.json` requires `ok` and a matching
+  candidate PPTX hash. `finalize --rendered-scope ...` similarly blocks completion on failure or
+  stale candidate hash; pass it with `--edit-report` in edit mode.
+
+Limits: pixel diff catches visible leakage/collateral change but does not know whether the changed
+pixels are the *right* change or scientifically correct. Visual inspection of the changed page and
+its neighbours remains mandatory. Both renders must use the same backend/DPI/fonts; don't compare a
+PowerPoint preview against a LibreOffice preview as if identical rendering were expected.
+
 ## Rollback and multi-round revisions
 
 1. Keep each iteration's `operations.json` under `/app/work/ops_vNNN.json`.
@@ -341,4 +383,3 @@ Expected allowed changes are derived from applied operations:
 
 For these, preserve the original sourced object (honest limitation), add a new native component
 beside it, or rebuild from the actual template into a new deck. Disclose what remains not done.
-

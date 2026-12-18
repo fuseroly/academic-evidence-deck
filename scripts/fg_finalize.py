@@ -107,7 +107,8 @@ def _deliverable_files(output_dir: Path) -> list[Path]:
 
 def finalize(case_path: str | Path, fields_path: str | Path | None, output_dir: str | Path, *,
              plan_path=None, audit_report_path=None, render_record_path=None, evidence_audit_path=None,
-             edit_report_path=None, history_path=None, label=None, result_out=None, allow_incomplete=False) -> dict:
+             edit_report_path=None, history_path=None, label=None, result_out=None, allow_incomplete=False,
+             font_record_path=None, rendered_scope_path=None) -> dict:
     case_p = Path(case_path).resolve()
     case = read_json(case_p)
     if not isinstance(case, dict):
@@ -155,10 +156,16 @@ def finalize(case_path: str | Path, fields_path: str | Path | None, output_dir: 
     render = read_json(render_record_path) if render_record_path and Path(render_record_path).is_file() else None
     evaudit = read_json(evidence_audit_path) if evidence_audit_path and Path(evidence_audit_path).is_file() else None
     editrep = read_json(edit_report_path) if edit_report_path and Path(edit_report_path).is_file() else None
+    fontrec = read_json(font_record_path) if font_record_path and Path(font_record_path).is_file() else None
+    rscope = read_json(rendered_scope_path) if rendered_scope_path and Path(rendered_scope_path).is_file() else None
     if audit_report_path and not audit:
         errors.append(f"audit report not found: {audit_report_path}")
     if render_record_path and not render:
         errors.append(f"render record not found: {render_record_path}")
+    if font_record_path and not fontrec:
+        errors.append(f"font record not found: {font_record_path}")
+    if rendered_scope_path and not rscope:
+        errors.append(f"rendered scope report not found: {rendered_scope_path}")
 
     # If status is absent on a non-strict schema, assign honest partial (or supplied value).
     status = merged.get("status")
@@ -235,6 +242,8 @@ def finalize(case_path: str | Path, fields_path: str | Path | None, output_dir: 
             "render_pptx_sha256": None if render is None else render.get("pptx_sha256"),
             "render_previews": None if render is None else render.get("preview_count"),
             "evidence_counts": None if evaudit is None else evaudit.get("counts"),
+            "font_record_ok": None if fontrec is None else bool(fontrec.get("pptx_sha256") == (render or {}).get("pptx_sha256")),
+            "rendered_scope_ok": None if rscope is None else bool(rscope.get("ok")),
             "mechanical_only": True,
             "scientific_review": "Manual source-to-slide review remains required.",
         }
@@ -315,6 +324,13 @@ def finalize(case_path: str | Path, fields_path: str | Path | None, output_dir: 
             c = evaudit.get("counts", {})
             if c.get("unverified", 0) or c.get("missing", 0):
                 blockers.append(f"evidence audit has {c.get('unverified', 0)} unverified and {c.get('missing', 0)} missing entries")
+        if fontrec is not None and pptx_files and fontrec.get("pptx_sha256") != sha256_file(pptx_files[0]):
+            blockers.append("font record is stale versus current editable deck")
+        if rscope is not None:
+            if not rscope.get("ok"):
+                blockers.append("rendered pixel scope report is not ok")
+            if rscope.get("after_pptx_sha256") not in (None, sha256_file(pptx_files[0]) if pptx_files else None):
+                blockers.append("rendered pixel scope report is stale versus current editable deck")
         if audit and audit.get("manual_review_required"):
             warnings.append("complete claim still depends on documented manual visual/scientific review")
         if blockers:
@@ -352,7 +368,8 @@ def cmd_finalize(args) -> int:
                        audit_report_path=args.audit_report, render_record_path=args.render_record,
                        evidence_audit_path=args.evidence_audit, edit_report_path=args.edit_report,
                        history_path=args.history, label=args.label, result_out=args.result_out,
-                       allow_incomplete=args.allow_incomplete)
+                       allow_incomplete=args.allow_incomplete, font_record_path=args.font_record,
+                       rendered_scope_path=args.rendered_scope)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0 if summary.get("ok") else 1
 
@@ -367,6 +384,8 @@ def add_finalize_parser(sub):
     p.add_argument("--render-record", default=None)
     p.add_argument("--evidence-audit", default=None)
     p.add_argument("--edit-report", default=None)
+    p.add_argument("--font-record", default=None)
+    p.add_argument("--rendered-scope", default=None)
     p.add_argument("--history", default=None)
     p.add_argument("--label", default=None)
     p.add_argument("--result-out", default=None)

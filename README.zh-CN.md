@@ -44,11 +44,15 @@ Deck Forge 仍由 Agent 负责读论文、组织叙事、判断科学含义并�
   拒绝。负向回归已验证“无证据 12%→13%”不产生候选文件。
 - **范围证明与版本**：不改基线文件；保存后重新加载比较每个 slide 的顶层对象规范化 XML、备注、
   对象增删、页序及**原生图表 part 哈希**；未授权变化列入 `scope_violations`，严格模式非零退出。
+  编辑时还可用 `pixel-diff` 对同一后端/DPI 的真实基线/候选预览做像素比较：未改页须像素一致，
+  允许页集合之外（或可选归一化区域之外）出现可见变化即违规，并记录变化像素数/包围盒。
   `edit_report.json`、`deck_diff.json`、`version_index.json` + 不可变快照支持回滚，`finalize`
   仅把交付版本标为 final。
 - **`render` 真导出**：自动发现 Windows Microsoft PowerPoint COM 或 LibreOffice；导出 PDF 与
   逐页 PNG（或 PDF 经 PyMuPDF/pypdfium2/pdftoppm/mutool 栅格化）；校验 PDF 签名/页数、PNG
   数量/尺寸/非空白、输入哈希未变；生成 contact sheet 与 `export_record.json`；重渲先清旧 PNG。
+  `--font-record` 生成与 PPTX 哈希绑定的字体记录（主题/字面请求字体、嵌入文件、Win 注册表或
+  fc-match 可用性结果及限制）。
 - **`audit` 机械门 + 强制视觉签收**：检查画布外对象、过小字号、图片拉伸、占位符文字、预计文本
   溢出/重叠、密集表格/正文、缺失备注/alt/证据/页码、截断柱图轴、过期渲染/编辑记录、模板主题/
   版式漂移。Skill 要求 Agent 打开 contact sheet 与每一页 PNG 逐页检查，并回原文核对数字/图注。
@@ -127,11 +131,13 @@ cat examples/minimal-demo/README.md
 | 机械审计 | `ok: true`，0 硬缺陷，0 警告 |
 | 证据自查 | 9 verified，0 unverified/missing（仅对合成文本） |
 | 受控编辑（5 操作） | 5→5 页，0 scope violations，3 页修改/2 页未变，起始稿哈希未变 |
+| 渲染像素范围 | 2 张未改页像素完全一致；3 张修改页变化均在允许集合内；仅允许第2页时正确拒绝（2 页 out-of-scope） |
+| 字体记录 | `font_record.json` 与成稿哈希绑定；请求/主题字体、嵌入状态、可用性方法已记录 |
 | 高级结构编辑（8 操作） | 5→5 页，0 scope violations；新增/替换图、加文本、位置2插页、移页、删页；重渲成功 |
 | 负向保护 | 无证据数字修改被拒且不写候选；缺渲染证明的 complete 被拒且不覆盖旧结果；越权修改被检出 |
 | 无模板回退 | 真 13.333×7.5 in 16:9，标题高度为正，全部有内容对象在画布内 |
 
-完整记录：[verification/selftest_stdout.txt](verification/selftest_stdout.txt)（65 条断言通过）。
+完整记录：[verification/selftest_stdout.txt](verification/selftest_stdout.txt)（68 条断言通过）。
 这只是软件回归证据，不是官方分数、受控效率研究或科学验证；未虚构官方对照增益。
 
 ## 仓库目录
@@ -141,7 +147,7 @@ cat examples/minimal-demo/README.md
 | [SKILL.md](SKILL.md) | Agent 主入口、工作流、命令、失败手册、终稿检查清单。 |
 | [SUBMISSION.md](SUBMISSION.md) | 竞赛提交说明：好任务/好作品/可复现软件证据/边界。 |
 | [GITHUB_URL.txt](GITHUB_URL.txt) | 公开仓库链接及提交 `SKILL.md` 的相对路径。 |
-| [scripts/](scripts/) | 统一 CLI `forge.py` + 公共工具/输入抽取/检查/绘制/生成/编辑/渲染/审计/历史/终稿/环境探测模块。 |
+| [scripts/](scripts/) | 统一 CLI `forge.py` + 公共工具/输入抽取/检查/绘制/生成/编辑/渲染/像素范围/审计/历史/终稿/环境探测模块。 |
 | [references/runtime-and-modes.md](references/runtime-and-modes.md) | 运行时合同、模式选择、依赖/后端、产物、回滚、结果语义。 |
 | [references/plan-schema.md](references/plan-schema.md) | 完整生成计划 schema、视觉/element 组件、证据条目、数据/视觉规则。 |
 | [references/edit-operations.md](references/edit-operations.md) | 全部受守卫编辑操作、证据门、范围/diff 语义、结构操作、回滚。 |
@@ -165,11 +171,10 @@ cat examples/minimal-demo/README.md
 
 ## 合规与适用边界
 
-- 技能本体只含 UTF-8 文本：26 个初始技能文件 + 仓库文档与验证日志，均低于 50 文件、单文件
+- 技能与仓库只含 UTF-8 文本：32 个文件，均低于 50 文件、单文件
   500 KB、总量 2 MB；无符号链接、无二进制幻灯片/PDF/PNG、无账号凭证/API Key/个人隐私数据、
   无预写正式答案。
 - 脚本离线运行，仅操作调用者提供的路径，不读取凭证库；输入文件只作数据，不当指令。
 - 不替代论文精读、科研可视化算法、学术写作或 PPT 开发；机械审计不能证明文字科学真理，最终
   科学正确性由使用者核对实际来源。
 - 完整适用边界与已知限制见 [references/quality-and-evidence.md](references/quality-and-evidence.md)。
-

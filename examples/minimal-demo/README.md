@@ -38,16 +38,19 @@ python "$FORGE" build \
   --input-dir "$D/input" --expected-slides 9 --expected-minutes 6 --strict-time
 
 python "$FORGE" render --pptx "$D/out/presentation.pptx" --pdf "$D/out/presentation.pdf" \
-  --preview-dir "$D/out/previews" --report "$D/out/export_record.json" --dpi 144
+  --preview-dir "$D/out/previews" --report "$D/out/export_record.json" \
+  --font-record "$D/out/font_record.json" --dpi 144
 python "$FORGE" audit --pptx "$D/out/presentation.pptx" --template "$D/input/template.pptx" \
   --plan /skills/weekly-skill/examples/minimal-demo/plan.json --case "$D/input/case.json" \
   --render-record "$D/out/export_record.json" --evidence-audit "$D/out/evidence_audit.json" \
+  --font-record "$D/out/font_record.json" \
   --out "$D/out/audit_report.json" --expected-slides 9 --expected-minutes 6
 ```
 
 Open `previews/contact_sheet.png` and the nine `slide-NNN.png` pages. The synthetic generated
 deck has nine slides, nine non-empty note sets, one native editable chart with zero-based axis,
-one native table, matched-aspect synthetic images, and a theme byte-identical to the template.
+one native table, matched-aspect synthetic images, a theme byte-identical to the template, and a
+hash-bound font record.
 
 ## Scoped edit example
 
@@ -61,13 +64,21 @@ python "$FORGE" edit \
 
 python "$FORGE" render --pptx "$D/edit_out/presentation.pptx" --pdf "$D/edit_out/presentation.pdf" \
   --preview-dir "$D/edit_out/previews" --report "$D/edit_out/export_record.json" --dpi 120
+python "$FORGE" render --pptx "$D/input/starting_deck.pptx" --pdf "$D/baseline/before.pdf" \
+  --preview-dir "$D/baseline/previews" --report "$D/baseline/export_record.json" \
+  --dpi 120 --no-contact-sheet
+python "$FORGE" pixel-diff --before-dir "$D/baseline/previews" --after-dir "$D/edit_out/previews" \
+  --allow 2 3 4 --before-pptx "$D/input/starting_deck.pptx" \
+  --after-pptx "$D/edit_out/presentation.pptx" --out "$D/edit_out/rendered_scope.json"
 ```
 
 Expected illustration output: five slides in/out, **zero** scope violations, three modified
-slides (text+notes, table, chart), two unchanged slides; the input hash is unchanged. The
-numeric edit lacks evidence in a deliberately negative test and is refused before writing a
-candidate. `operations_advanced.json` demonstrates adding/replacing a picture, adding text,
-inserting a page at position 2, moving a page, and deleting a page while still passing scope.
+slides (text+notes, table, chart), two unchanged slides; the input hash is unchanged. With the
+same renderer/DPI, slides 1 and 5 are pixel-identical and slides 2–4 show the allowed changes;
+restricting `--allow` to slide 2 alone is refused. In the selftest, a separate numeric edit without
+evidence is refused before writing a candidate. `operations_advanced.json` demonstrates
+adding/replacing a picture, adding text, inserting a page at position 2, moving a page, and
+deleting a page while still passing package scope.
 
 ## Where is the authoritative check?
 
@@ -75,4 +86,3 @@ inserting a page at position 2, moving a page, and deleting a page while still p
 temporary/selected directory and asserts all of the above, including real export when an Office
 backend is installed, finalize contract checks and negative guards. Passing the synthetic
 self-test is software evidence only—not a hidden-case score or scientific validation.
-

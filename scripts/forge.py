@@ -63,6 +63,11 @@ def build_parser():
         add_finalize_parser(sub)
     except ImportError:
         pass
+    try:
+        from fg_pixel import add_pixel_parser
+        add_pixel_parser(sub)
+    except ImportError:
+        pass
     return parser
 
 

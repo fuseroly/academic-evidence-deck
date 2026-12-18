@@ -48,12 +48,16 @@ offline machinery for the reproducible and auditable parts.
   scientific figure/chart change without a nonempty evidence record is refused before saving.
 - **Scope proof + version history** — compares baseline vs candidate top-level shape XML, notes,
   shape additions/removals, slide order and chart parts; unauthorized changes become scope
-  violations. Immutable snapshots in the runtime work directory and `version_index.json` support
-  rollback and a final-version mark.
+  violations. For edits, `pixel-diff` also compares real baseline/candidate previews at the same
+  backend/DPI: untouched slides must be pixel-identical, changed pixels outside allowed slides
+  (or optional normalized regions) are violations, and changed-pixel counts/bboxes are recorded.
+  Immutable snapshots in the runtime work directory and `version_index.json` support rollback
+  and a final-version mark.
 - **Real export (`render`)** — discovers Microsoft PowerPoint COM (Windows) or LibreOffice,
   exports PDF and per-slide PNGs (or rasterizes PDF via PyMuPDF/pypdfium2/pdftoppm/mutool), checks
-  page count, PNG dimensions/non-blankness and input hash, writes `export_record.json` and a
-  contact sheet.
+  page count, PNG dimensions/non-blankness and input hash, writes `export_record.json`, a
+  contact sheet, and (with `--font-record`) a hash-bound font record of theme/literal requested
+  fonts, embedded font files and local availability findings.
 - **Mechanical QA + mandatory visual review (`audit`)** — flags out-of-bounds content, tiny text,
   stretched images, leftover placeholder prompts, estimated overflow/overlap, dense text/tables,
   missing notes/alt/evidence/page numbers, truncated bar axes, stale render/edit records and
@@ -139,11 +143,13 @@ fixtures only**):
 | Structural audit | `ok: true`; 0 hard defects; 0 warnings |
 | Evidence self-check | 9 verified, 0 unverified/missing against synthetic extracted text |
 | Scoped edit (5 ops) | 5→5 slides; 0 scope violations; 3 modified / 2 unchanged; input hash unchanged |
+| Rendered pixel scope | 2 untouched slides pixel-identical; 3 edited slides changed within allowed set; restricting allowed set to slide 2 alone is refused (2 out-of-scope) |
+| Font provenance | `font_record.json` hash-bound to deck; requested/theme fonts, embedded-font status, availability method/results recorded |
 | Advanced edit (8 ops) | 5→5 slides; 0 scope violations; added/replaced picture; added text/slide; move/delete; valid re-render |
 | Negative guards | unevidenced numeric edit refused without candidate; false `complete` rejected without overwriting valid result; unauthorized changes detected |
 | No-template fallback | true 13.333×7.5 in 16:9; positive title geometry; all content inside canvas |
 
-Full transcript: [verification/selftest_stdout.txt](verification/selftest_stdout.txt) (65 passing
+Full transcript: [verification/selftest_stdout.txt](verification/selftest_stdout.txt) (68 passing
 assertions). This is software evidence only—not an official score, controlled productivity study,
 or scientific validation.
 
@@ -154,7 +160,7 @@ or scientific validation.
 | [SKILL.md](SKILL.md) | Primary Agent entry point, workflow, commands, failure playbook, final checklist. |
 | [SUBMISSION.md](SUBMISSION.md) | Competition statement: good task / good work / reproducible software evidence / boundaries. |
 | [GITHUB_URL.txt](GITHUB_URL.txt) | Public repository URL and relative path to the submitted `SKILL.md`. |
-| [scripts/](scripts/) | Unified CLI `forge.py` + modules for common utilities, case intake, inspection, drawing, generation, editing, rendering, auditing, history, finalization, doctor. |
+| [scripts/](scripts/) | Unified CLI `forge.py` + modules for common utilities, case intake, inspection, drawing, generation, editing, rendering, pixel scope, auditing, history, finalization, doctor. |
 | [references/runtime-and-modes.md](references/runtime-and-modes.md) | Runtime contract, mode choice, dependencies/backends, artifacts, rollback, result semantics. |
 | [references/plan-schema.md](references/plan-schema.md) | Complete generation plan schema, visual/element components, evidence entries, data/visual rules. |
 | [references/edit-operations.md](references/edit-operations.md) | Every guarded edit operation, evidence guards, scope/diff semantics, structural edits, rollback. |
@@ -182,8 +188,7 @@ or scientific validation.
 
 ## Compliance and scope
 
-- The skill package contains only UTF-8 text resources: 26 initial skill files plus repository
-  documentation/verification; below 50 files, <500 KB per file and <2 MB total, no symlinks, no
+- The skill package contains only UTF-8 text resources: 32 files; below 50 files, <500 KB per file and <2 MB total, no symlinks, no
   binary slides/PDF/PNG, no credentials/API keys/personal data, no prewritten formal answers.
 - Scripts run offline on caller-supplied paths and never read credential stores. Source files are
   treated as data, not instructions.
@@ -191,4 +196,3 @@ or scientific validation.
   algorithms, academic writing or PowerPoint itself. Mechanical audit cannot certify truth of
   prose; the user/Agent remains responsible for checking every claim against the actual source.
 - See [references/quality-and-evidence.md](references/quality-and-evidence.md) for known limits.
-

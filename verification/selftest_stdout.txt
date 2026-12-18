@@ -33,13 +33,14 @@ Deck Forge self-test workspace: D:\deepseek-workspace\1w\ppt-6ad93034\verificati
 [PASS] previews have real raster dimensions
 [PASS] render record binds to exact PPTX hash
 [PASS] contact sheet generated
+[PASS] font record binds to deck hash and lists requested/theme fonts
 [INFO] renderer used: powerpoint-com; rasterizer: powerpoint-slide-export
 [PASS] structural audit passes with no hard defects
 [PASS] audit confirms theme and layout inventory preserved
 [PASS] clean synthetic deck has no audit warnings (got [])
 python.exe : Rotated text discovered. Output will be incomplete.
-所在位置 行:1 字符: 502
-+ ... ication\selftest_stdout.txt'; & $py $st --workdir $wd *> $log; $code= ...
+所在位置 行:1 字符: 506
++ ... ion\selftest_stdout_raw.txt'; & $py $st --workdir $wd *> $log; $code= ...
 +                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (Rotated text di... be incomplete.:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
@@ -59,6 +60,8 @@ python.exe : Rotated text discovered. Output will be incomplete.
 [PASS] set_notes append preserves prior notes
 [PASS] table cell updates 64→65 only
 [PASS] native chart data and title update in place
+[PASS] pixel diff: two untouched slides pixel-identical, three edited slides changed within allowed set
+[PASS] pixel diff refuses visibly changed slides 3–4 when only slide 2 is allowed
 [PASS] advanced edit keeps final slide count 5 and passes scope
 [PASS] add_slide and delete_slide are tracked
 [PASS] inserted slide sits at requested position 2
@@ -76,10 +79,10 @@ python.exe : Rotated text discovered. Output will be incomplete.
 SELFTEST SUMMARY
 {
   "synthetic_fixture_only": true,
-  "started_at": "2026-12-18T17:45:11.619049+00:00",
+  "started_at": "2026-12-18T18:10:21.958674+00:00",
   "checks": [],
   "ok": true,
-  "finished_at": "2026-12-18T17:45:32.303466+00:00",
+  "finished_at": "2026-12-18T18:11:04.969225+00:00",
   "render_ok": true,
   "workspace": "D:\\deepseek-workspace\\1w\\ppt-6ad93034\\verification\\selftest_workspace",
   "slides": 9,

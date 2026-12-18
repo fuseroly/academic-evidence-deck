@@ -18,6 +18,113 @@ from fg_inspect import inspect_pptx
 
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
+THEME_TOKEN_RE = re.compile(r"^\+[a-zA-Z]+-[a-zA-Z0-9]+$")
+
+
+def _installed_font_names_windows():
+    try:
+        import winreg
+        names = set()
+        for root, path in ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
+                           (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts")):
+            try:
+                with winreg.OpenKey(root, path) as k:
+                    i = 0
+                    while True:
+                        try:
+                            name, value, _typ = winreg.EnumValue(k, i)
+                        except OSError:
+                            break
+                        base = re.sub(r"\s*\((TrueType|OpenType|All res|Type 1|Vector|Raster|ATM|TrueType Collection)\)\s*$", "", name, flags=re.I).strip()
+                        if base:
+                            names.add(base)
+                        i += 1
+            except OSError:
+                pass
+        return sorted(names), "windows-registry"
+    except Exception:
+        return [], None
+
+
+def _font_availability(fonts: list[str]) -> tuple[dict, str | None]:
+    result = {}
+    if not fonts:
+        return result, None
+    if os.name == "nt":
+        installed, method = _installed_font_names_windows()
+        if installed:
+            low = {x.lower(): x for x in installed}
+            for f in fonts:
+                hit = low.get(f.strip().lower())
+                result[f] = {"available": bool(hit), "installed_family": hit, "method": method}
+            return result, method
+    fc_match = shutil.which("fc-match")
+    if fc_match:
+        for f in fonts:
+            run = _run_subprocess([fc_match, "-f", "%{family}|%{file}", f], timeout=12)
+            out = (run.get("stdout_tail") or "").strip()
+            matched, path = (out.split("|", 1) + [""])[:2] if "|" in out else (out, "")
+            fams = [x.strip().lower() for x in matched.split(",") if x.strip()]
+            exact = f.strip().lower() in fams
+            result[f] = {"available": True if exact else None, "match_exact": exact,
+                         "matched_family": matched, "matched_file": path, "method": "fc-match"}
+        return result, "fc-match"
+    for f in fonts:
+        result[f] = {"available": None, "method": "unavailable"}
+    return result, None
+
+
+def font_record_for_pptx(pptx_path: str | Path, renderer: dict | None = None) -> dict:
+    """Inspect requested/theme/embedded fonts and record availability without inventing substitution facts."""
+    import zipfile
+    from xml.etree import ElementTree as ET
+    from fg_inspect import _theme_from_zip
+    p = Path(pptx_path).resolve()
+    theme = _theme_from_zip(p)
+    literal = set()
+    embedded_files = []
+    with zipfile.ZipFile(p) as z:
+        for n in z.namelist():
+            if n.startswith("ppt/fonts/") and not n.endswith("/"):
+                embedded_files.append(n)
+            if (n.startswith("ppt/slides/slide") or n.startswith("ppt/charts/chart") or n.startswith("ppt/notesSlides/notesSlide")) and n.endswith(".xml"):
+                try:
+                    txt = z.read(n).decode("utf-8", errors="ignore")
+                    for m in re.finditer(r'typeface="([^"]+)"', txt):
+                        tf = m.group(1).strip()
+                        if tf and not THEME_TOKEN_RE.match(tf):
+                            literal.add(tf)
+                except Exception:
+                    pass
+    theme_fonts = {k: v for k, v in theme.get("fonts", {}).items() if v}
+    requested = sorted(set(literal) | set(theme_fonts.values()))
+    avail, method = _font_availability(requested)
+    missing = [f for f in requested if avail.get(f, {}).get("available") is False]
+    unverified = [f for f in requested if avail.get(f, {}).get("available") is None]
+    likely_substitution = [f for f in requested if avail.get(f, {}).get("match_exact") is False]
+    rec = {
+        "schema_version": "deck-forge-font-record/v1", "checked_at": utc_now(),
+        "pptx": str(p), "pptx_sha256": sha256_file(p),
+        "theme_fonts": theme_fonts,
+        "literal_fonts_referenced_in_slides_charts_notes": sorted(literal),
+        "requested_fonts_all": requested,
+        "embedded_font_files": embedded_files,
+        "font_embedding_status": "embedded_files_present" if embedded_files else "no_embedded_font_files_found_in_ppt/fonts",
+        "availability_method": method,
+        "availability": avail,
+        "confirmed_missing_by_local_font_database": missing,
+        "unverified_availability": unverified,
+        "likely_substitution_by_fontconfig": likely_substitution,
+        "renderer": renderer or {},
+        "substitution_observed": "not automatically certified; inspect rendered PNGs for glyph/substitution defects",
+        "limitations": [
+            "Theme font names may be cloud or application-provided and need not appear in the OS font registry.",
+            "fc-match availability is exact-family matching against the first fontconfig result; it is a discovery aid, not proof of PowerPoint glyph rendering.",
+            "Absence from local font databases does not prove the renderer failed to substitute an acceptable font; visual review of the actual PNGs remains required.",
+        ],
+    }
+    return rec
+
 
 def _cmd_version(cmd: list[str], timeout=12) -> str:
     try:
@@ -345,7 +452,8 @@ def _make_contact_sheet(previews: list[Path], out_path: Path):
 
 def render_deck(pptx_path: str | Path, pdf_path: str | Path | None = None, preview_dir: str | Path | None = None,
                 *, dpi: int = 144, report_path: str | Path | None = None,
-                backend: str = "auto", make_contact_sheet: bool = True) -> dict:
+                backend: str = "auto", make_contact_sheet: bool = True,
+                font_record_path: str | Path | None = None) -> dict:
     pptx = Path(pptx_path).resolve()
     if not pptx.is_file():
         raise ForgeError(f"PPTX not found: {pptx}")
@@ -478,6 +586,17 @@ def render_deck(pptx_path: str | Path, pdf_path: str | Path | None = None, previ
     if not report["input_unmodified"]:
         report["warnings"].append("input PPTX hash changed during export")
     report["renderer"] = chosen
+    if font_record_path:
+        try:
+            fr = font_record_for_pptx(pptx, chosen)
+            atomic_write_json(font_record_path, fr)
+            report["font_record"] = {"path": str(Path(font_record_path).resolve()),
+                                     "requested_fonts": len(fr.get("requested_fonts_all", [])),
+                                     "embedded_font_files": len(fr.get("embedded_font_files", [])),
+                                     "confirmed_missing": fr.get("confirmed_missing_by_local_font_database", []),
+                                     "unverified": fr.get("unverified_availability", [])}
+        except Exception as e:
+            report["warnings"].append("font record failed: " + str(e))
     report["finished_at"] = utc_now()
     report["elapsed_s"] = round(time.time() - t0, 3)
     report["ok"] = bool(report.get("pdf_page_count_verified") and report.get("previews_verified") and report["input_unmodified"])
@@ -494,13 +613,15 @@ def render_deck(pptx_path: str | Path, pdf_path: str | Path | None = None, previ
 
 def cmd_render(args) -> int:
     report = render_deck(args.pptx, args.pdf, args.preview_dir, dpi=args.dpi, report_path=args.report,
-                         backend=args.backend, make_contact_sheet=not args.no_contact_sheet)
+                         backend=args.backend, make_contact_sheet=not args.no_contact_sheet,
+                         font_record_path=args.font_record)
     summary = {"ok": report.get("ok"), "status": report.get("status"), "pdf": report.get("pdf"),
                "pdf_pages": report.get("pdf_pages"), "pdf_bytes": report.get("pdf_bytes"),
                "previews": report.get("preview_count"), "expected": report.get("expected_slide_count"),
                "rasterizer": (report.get("rasterizer") or {}).get("backend") if isinstance(report.get("rasterizer"), dict) else None,
                "renderer": (report.get("renderer") or {}).get("backend") if isinstance(report.get("renderer"), dict) else None,
                "contact_sheet": (report.get("contact_sheet") or {}).get("path") if isinstance(report.get("contact_sheet"), dict) else None,
+               "font_record": args.font_record,
                "warnings": report.get("warnings"), "error": report.get("error"), "report": args.report}
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0 if report.get("ok") else 1
@@ -513,6 +634,7 @@ def add_render_parser(sub):
     p.add_argument("--preview-dir", default=None, help="directory for slide-NNN.png (default <pptx-dir>/previews)")
     p.add_argument("--dpi", type=int, default=144)
     p.add_argument("--report", default=None, help="export_record.json path")
+    p.add_argument("--font-record", default=None, help="font_record.json path (theme/requested/embedded/availability)")
     p.add_argument("--backend", default="auto", help="auto | powerpoint | libreoffice")
     p.add_argument("--no-contact-sheet", action="store_true")
     p.set_defaults(func=cmd_render)

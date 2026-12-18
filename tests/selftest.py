@@ -141,7 +141,8 @@ def main(argv=None):
         # 5. export (optional if renderer unavailable) ---------------------------
         render_ok = False
         pr = run_cli(["render", "--pptx", deck, "--pdf", out / "presentation.pdf", "--preview-dir", out / "previews",
-                      "--report", out / "export_record.json", "--dpi", "120"], expect=None)
+                      "--report", out / "export_record.json", "--font-record", out / "font_record.json",
+                      "--dpi", "120"], expect=None)
         render_rec = json.loads((out / "export_record.json").read_text(encoding="utf-8")) if (out / "export_record.json").is_file() else {}
         if pr.returncode == 0 and render_rec.get("ok"):
             render_ok = True
@@ -149,6 +150,9 @@ def main(argv=None):
             check(all(p["width"] >= 1000 and p["bytes"] > 1000 for p in render_rec["previews"]), "previews have real raster dimensions")
             check(render_rec["pptx_sha256"] == sha(deck), "render record binds to exact PPTX hash")
             check((out / "previews" / "contact_sheet.png").is_file(), "contact sheet generated")
+            fr = json.loads((out / "font_record.json").read_text(encoding="utf-8"))
+            check(fr["pptx_sha256"] == sha(deck) and len(fr["requested_fonts_all"]) >= 1,
+                  "font record binds to deck hash and lists requested/theme fonts")
             print(f"[INFO] renderer used: {render_rec.get('renderer', {}).get('backend')}; rasterizer: {render_rec.get('rasterizer', {}).get('backend')}")
         else:
             print(f"[SKIP] real Office export unavailable in this environment (exit {pr.returncode}); generation/edit/audit still tested. stderr={pr.stderr[-300:]}")
@@ -160,6 +164,7 @@ def main(argv=None):
                       "--expected-minutes", "6", "--evidence-audit", out / "evidence_audit.json"]
         if render_ok:
             audit_args += ["--render-record", out / "export_record.json"]
+            audit_args += ["--font-record", out / "font_record.json"]
         run_cli(audit_args)
         audit = json.loads((out / "audit_report.json").read_text(encoding="utf-8"))
         check(audit["ok"] and audit["hard_defects"] == [], "structural audit passes with no hard defects")
@@ -188,6 +193,7 @@ def main(argv=None):
                     "--label", "v001"]
         if render_ok:
             fin_args += ["--render-record", out / "export_record.json"]
+            fin_args += ["--font-record", out / "font_record.json"]
         run_cli(fin_args)
         result = json.loads((out / "result.json").read_text(encoding="utf-8"))
         check(result["case_id"] == "SYNTH-DEMO-001" and result["status"] == fields["status"], "finalize writes exact case_id and honest allowed status")
@@ -234,6 +240,26 @@ def main(argv=None):
         chart2 = next(sh.chart for sh in prs2.slides[3].shapes if sh.has_chart)
         check([round(float(v), 3) for v in chart2.plots[0].series[0].values] == [58.0, 65.0] and chart2.chart_title.text_frame.text == "Synthetic activity comparison",
               "native chart data and title update in place")
+        if render_ok:
+            bdir = root / "baseline_render"
+            run_cli(["render", "--pptx", inp / "starting_deck.pptx", "--pdf", bdir / "baseline.pdf",
+                     "--preview-dir", bdir / "previews", "--report", bdir / "export_record.json",
+                     "--dpi", "100", "--no-contact-sheet"])
+            run_cli(["render", "--pptx", eout / "presentation.pptx", "--pdf", eout / "presentation.pdf",
+                     "--preview-dir", eout / "previews", "--report", eout / "export_record.json",
+                     "--dpi", "100", "--no-contact-sheet"])
+            run_cli(["pixel-diff", "--before-dir", bdir / "previews", "--after-dir", eout / "previews",
+                     "--allow", "2", "3", "4", "--before-pptx", inp / "starting_deck.pptx",
+                     "--after-pptx", eout / "presentation.pptx", "--out", eout / "rendered_scope.json"])
+            rscope = json.loads((eout / "rendered_scope.json").read_text(encoding="utf-8"))
+            check(rscope["ok"] and rscope["summary"]["identical"] == 2 and rscope["summary"]["allowed_changed"] == 3,
+                  "pixel diff: two untouched slides pixel-identical, three edited slides changed within allowed set")
+            pneg = run_cli(["pixel-diff", "--before-dir", bdir / "previews", "--after-dir", eout / "previews",
+                            "--allow", "2", "--before-pptx", inp / "starting_deck.pptx",
+                            "--after-pptx", eout / "presentation.pptx", "--out", root / "bad_rendered_scope.json"], expect=1)
+            badscope = json.loads((root / "bad_rendered_scope.json").read_text(encoding="utf-8"))
+            check(not badscope["ok"] and badscope["summary"]["out_of_scope"] == 2,
+                  "pixel diff refuses visibly changed slides 3–4 when only slide 2 is allowed")
 
         # 11. advanced edit (add/replace image, add text/slide, move/delete) ----
         aout = root / "edit_adv_out"
